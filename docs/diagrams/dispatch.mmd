@@ -1,0 +1,8 @@
+flowchart TB
+    D_SELECT["0xD054 calls boot_mode_check"] --> D_INIT["Remaining pre-dispatch initialization"]
+    D_INIT --> D_READ["0xD0B8: read selected mode"]
+    D_READ --> D_COMPARE{"0xD0C0: mode = 99?"}
+    D_COMPARE -->|Yes| D_FAST["0xD0C8 calls 0x572C<br/>Fastboot notification path"]
+    D_COMPARE -->|No| D_LINUX["0xD0D0 through 0xD0F4<br/>Boot-Linux notification path"]
+    D_FAST --> D_CONTINUE["Continue initialization after notification"]
+    D_LINUX --> D_CONTINUE

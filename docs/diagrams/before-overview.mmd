@@ -1,0 +1,13 @@
+flowchart TB
+    O_START["Cold boot reaches LK initialization"] --> O_PRI{"Earlier mode checks<br/>select a mode?"}
+    O_PRI -->|Yes| O_DISPATCH
+    O_PRI -->|No| O_DOWN{"Volume Down detected?"}
+    O_DOWN -->|No| O_KEY6["Read key 6; result unused here"]
+    O_DOWN -->|Yes| O_FLAG{"proinfo enable_factory byte = 1?"}
+    O_FLAG -->|Yes| O_FACTORY["Store boot_mode = 4 / Factory"]
+    O_FLAG -->|No| O_KEY6
+    O_KEY6 --> O_FALL["Original downstream selector"]
+    O_FACTORY --> O_DISPATCH
+    O_FALL --> O_DISPATCH{"Selected boot_mode = 99?"}
+    O_DISPATCH -->|Yes| O_FB["Existing LK Fastboot path"]
+    O_DISPATCH -->|No| O_LINUX["Linux / recovery / factory path"]

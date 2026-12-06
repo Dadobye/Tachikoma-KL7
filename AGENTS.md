@@ -1,5 +1,19 @@
 # AGENTS.md
 
+## KL7 fork scope
+
+This repository is `Dadobye/Tachikoma-KL7-V1096`, a fork of `RapliVx/Tachikoma` based on commit `2a5c02f409951863e6462cd8d567622e6eb65c5f`. Read `README.md`, `docs/CHANGES.md`, `docs/BOOT_FLOW.md`, and `docs/VERIFICATION.md` for the KL7 implementation and evidence.
+
+- Select `kl7` explicitly. This profile requires Volume Down and Power and disables automatic fallback. Omitting the device argument still selects the inherited `kj7` profile.
+- The existing KL7 source omits upstream's cert2 outer-tag check. Its early-hash constraint accepts the documented synthetic `0x30` fixture. Do not claim strict certificate validation or genuine OEM-stock rejection from those tests, and do not weaken the remaining checks.
+- Repository migration preserves the reviewed KL7 source and instruction bytes. Validator changes require separate implementation and verification.
+- Physical results attributed to the owner and earlier partition readback are distinct from offline CLI checks. Power-off charging animation remains unresolved.
+- Keep firmware, raw device logs, credentials, and private verification fixtures outside Git. Do not flash, reboot, or alter the live device as a publication check.
+
+The reference below is inherited from upstream and describes KJ7. Its addresses, device tests, and porting examples do not establish KL7 compatibility. The supplied `LICENSE` is GNU AGPLv3.
+
+## Upstream KJ7 reference
+
 Detailed technical reference and working rules for AI coding agents inspecting, extending, or debugging `Tachikoma`.
 
 ## 1. Project Identity
@@ -145,7 +159,7 @@ Any AI agent asked to add support for another Transsion / MediaTek AArch64 model
 
 ## 5. Repository Conventions & Verification
 
-Tracked files in the repository are `patch_lk_fastboot.py`, `README.md`, `AGENTS.md`, `LICENSE` (GNU GPLv3), and `.gitignore`.
+The upstream file set is `patch_lk_fastboot.py`, `README.md`, `AGENTS.md`, `LICENSE` (GNU AGPLv3), and `.gitignore`. This fork also tracks `NOTICE.md` and the KL7 documentation under `docs/`.
 
 `.gitignore` excludes `*.img`, `*.bin`, `__pycache__/`, and `*.pyc`. Never commit firmware dumps or patched binaries to Git, and never overwrite source firmware files outside this repository. Keep prose compliant with `antislop` (no em dashes, no marketing buzzwords, no inline-header bullet lists).
 

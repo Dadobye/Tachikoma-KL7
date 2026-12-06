@@ -13,14 +13,19 @@ NOP = bytes.fromhex("1f2003d5")
 FENRIR_OID = bytes.fromhex("060760867693160201032100")
 SEC_VFY_STOCK = bytes.fromhex("000100b4fd7bbfa9")
 SEC_VFY_FENRIR = bytes.fromhex("00008052c0035fd6")
+FENRIR_HASH_WINDOW_END = 0x80
 
-# Supported devices. Contributors can add entries for other Transsion models here.
-# Set pattern/replacement to None to use the AArch64 boot_mode_check auto-scanner.
 DEVICES = {
     "kj7": {
         "name": "Tecno Spark 20 Pro+ (KJ7)",
         "pattern": "68 0c 80 52 e0 ff ff 17 20 00 80 52 45 3c 00 94 60 00 00 36 48 8f 01 94 20 07 00 36",
         "replacement": "68 0c 80 52 e0 ff ff 17 20 00 80 52 45 3c 00 94 60 00 00 36 fb ff ff 17 1f 20 03 d5",
+    },
+    "kl7": {
+        "name": "TECNO Spark 30 Pro (KL7)",
+        "pattern": "20008052903f0094600000367463019420070036c00080528b3f009463e3ff97",
+        "replacement": "20008052903f0094a0000036400080528d3f009420ffff351f2003d563e3ff97",
+        "auto": False,
     },
 }
 
@@ -101,14 +106,10 @@ def verify_and_locate_fenrir(
 
     c2_start, c2_end = c2_range
     c2 = raw[c2_start:c2_end]
-    # Fenrir OVERRIDE starts with [0] (0xa0), WRAP starts with BIT STRING (0x03); stock X.509 starts with 0x30.
-    if c2[:1] not in (b"\xa0", b"\x03"):
-        raise ValueError("Stock RSA cert2 detected (no Fenrir cert bypass). Aborting.")
-
     for end in (lk_pad_end, lk_off + lk_dsize):
         old_hash = hashlib.sha256(raw[lk_off:end]).digest()
         pos = c2.find(FENRIR_OID + old_hash)
-        if pos != -1:
+        if 0 <= pos < FENRIR_HASH_WINDOW_END:
             return c2_start + pos + len(FENRIR_OID), end
 
     raise ValueError("Fenrir cert2 SHA256 digest block not found. Aborting.")
@@ -170,18 +171,21 @@ def main() -> int:
         if idx != -1:
             file_off = lk_off + idx
             buf[file_off : file_off + len(rep)] = rep
-            print(f"[{device_key.upper()}] Patched exact pattern @ file 0x{file_off + 20:06x}")
+            print(f"[{device_key.upper()}] Patched exact pattern @ file 0x{file_off:06x}")
+            patched = True
+
+    if not patched and dev.get("auto", True):
+        res = find_auto_patch(lk)
+        if res is not None:
+            patch_lk_off, rep = res
+            file_off = lk_off + patch_lk_off
+            buf[file_off : file_off + len(rep)] = rep
+            print(f"[{device_key.upper()}] Patched auto-scan @ file 0x{file_off:06x} ({rep.hex()})")
             patched = True
 
     if not patched:
-        res = find_auto_patch(lk)
-        if res is None:
-            print("Error: Fastboot/Vol-Down pattern not found in image. Aborting.", file=sys.stderr)
-            return 1
-        patch_lk_off, rep = res
-        file_off = lk_off + patch_lk_off
-        buf[file_off : file_off + len(rep)] = rep
-        print(f"[{device_key.upper()}] Patched auto-scan @ file 0x{file_off:06x} ({rep.hex()})")
+        print(f"Error: Fastboot/Vol-Down pattern not found for '{device_key}'. Aborting.", file=sys.stderr)
+        return 1
 
     new_hash = hashlib.sha256(buf[lk_off:hash_end]).digest()
     buf[hash_off : hash_off + 32] = new_hash

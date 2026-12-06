@@ -1,4 +1,4 @@
-*.img
-*.bin
 __pycache__/
-*.pyc
+*.py[cod]
+*.bin
+*.img
