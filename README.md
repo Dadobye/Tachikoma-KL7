@@ -8,6 +8,8 @@ The patch replaces the factory-key branch in an already Fenrir-patched MediaTek 
 
 **Reference firmware:** `v1096`, as identified by the device owner. The documented output is `tachikoma-KL7-v1096.bin`.
 
+[Pattern and replacement](#kl7-pattern-and-replacement) · [Binary Changes](#binary-changes-kl7) · [Usage](#usage) · [Flash and Verify](#step-3-flash-and-verify-on-device)
+
 ## Tested boot modes
 
 | Buttons used to boot | Confirmed result |
@@ -26,29 +28,6 @@ These results are from the device owner's physical tests. See the [device test r
 - DTBO/keypad mapping consistent with Volume Up at index `0` and Volume Down at index `1`; LK index `2` reads the PMIC Power key.
 
 The reference identifies itself as `kl7_h8916` and MT6789. This is evidence for that image, not a compatibility claim for every KL7 firmware version. The KJ7 profile inherited from upstream remains in the script but was not retested here.
-
-## Usage
-
-Always pass **`kl7` explicitly**:
-
-```sh
-python3 patch_lk_fastboot.py kl7 input-fenrir.bin -o tachikoma-KL7-v1096.bin
-```
-
-Replace `input-fenrir.bin` with an existing compatible image. The `-o` argument explicitly selects the documented output name, `tachikoma-KL7-v1096.bin`. Choose a different output path from the input and any existing backup. The script can overwrite an existing output file.
-
-> Omitting the device argument still selects `kj7`. On the reference image, that default falls back to the generic scanner and produces a Volume-Down-only patch, not this KL7 Power-plus-Volume-Down variant.
-
-The KL7 profile has `"auto": False`: if its exact pattern does not match, it returns an error without falling back to a guessed location.
-
-The verified reference run printed:
-
-```text
-[KL7] Patched exact pattern @ file 0x00a8b8
-Updated Fenrir cert2 SHA256 @ 0x0c930a
-```
-
-`0xA8B8` is the beginning of the 32-byte matched pattern, not the first changed byte. The first changed byte is at file offset `0xA8C0`.
 
 ## KL7 pattern and replacement
 
@@ -116,6 +95,112 @@ See [Boot flow](docs/BOOT_FLOW.md) for earlier mode priorities, the vendor RTC g
 
 LK selects its Fastboot path before the Linux boot path. That explains the recovery purpose of this patch; it does not establish that Fastboot will work with every damaged image or on an untested device. A working boot chain, compatible LK, keypad configuration, and USB implementation are still required.
 
+## Binary Changes (KL7)
+
+On the 2,430,528-byte reference container, the patch changes **48 bytes**: **16 instruction bytes** and **32 cert2 digest bytes**. Five instruction words change within a 20-byte span. The surrounding Fenrir patches, all subimage headers, and other payloads remain identical to the input.
+
+| File offset | LK offset | Before, file-byte order | After, file-byte order | Effect |
+| --- | --- | --- | --- | --- |
+| `0xA8C0` | `0xA6C0` | `60 00 00 36` | `A0 00 00 36` | No Volume Down now continues at `0xA6D4` |
+| `0xA8C4` | `0xA6C4` | `74 63 01 94` | `40 00 80 52` | Factory-function call becomes `mov w0, #2` |
+| `0xA8C8` | `0xA6C8` | `20 07 00 36` | `8D 3F 00 94` | Factory branch becomes `bl detect_key` for Power |
+| `0xA8CC` | `0xA6CC` | `C0 00 80 52` | `20 FF FF 35` | Old key-6 argument becomes `cbnz w0, 0xA6B0`, reaching the Fastboot stub |
+| `0xA8D0` | `0xA6D0` | `8B 3F 00 94` | `1F 20 03 D5` | Old key-6 call becomes `nop` |
+| `0xC930A` | cert2 payload digest | Original LK SHA-256 | Updated LK SHA-256 | Updates the 32-byte digest over file range `[0x200, 0xC8800)` |
+
+The matched 32-byte pattern begins at file offset `0xA8B8`; its first changed byte is at `0xA8C0`. All offsets above apply to the reference firmware. Full assembly and digest values are in [Binary changes](docs/CHANGES.md#binary-changes) and [Fenrir digest update](docs/CHANGES.md#fenrir-digest-update).
+
+## Usage
+
+### Step 1: Prepare a Fenrir-patched LK image
+
+Use a compatible KL7 image with [Fenrir](https://github.com/RapliVx/fenrir) already applied. This patcher does not install Fenrir. Keep verified backups of `lk_a` and `lk_b` before changing either partition.
+
+For a rooted device with ADB access, the following commands read the installed partitions into backup files. Choose unused backup filenames to preserve any earlier originals:
+
+```sh
+adb shell getprop ro.boot.slot_suffix
+adb shell "su -c 'dd if=/dev/block/by-name/lk_a of=/sdcard/lk_a-backup.img bs=1048576'"
+adb shell "su -c 'dd if=/dev/block/by-name/lk_b of=/sdcard/lk_b-backup.img bs=1048576'"
+adb pull /sdcard/lk_a-backup.img
+adb pull /sdcard/lk_b-backup.img
+wc -c lk_a-backup.img lk_b-backup.img
+sha256sum lk_a-backup.img lk_b-backup.img
+```
+
+Keep those files and their hashes. A backup records the installed contents; it does not establish that the image is compatible or already has Fenrir. An image already containing this KL7 Tachikoma patch will be rejected when used as patcher input.
+
+### Step 2: Patch the image
+
+Always pass **`kl7` explicitly**:
+
+```sh
+python3 patch_lk_fastboot.py kl7 input-fenrir.bin -o tachikoma-KL7-v1096.bin
+```
+
+Replace `input-fenrir.bin` with an existing compatible image. The `-o` argument selects the documented output name. Choose a different output path from the input and any existing backup; the script can overwrite an existing output file. Without `-o`, the output name follows the input, for example `input-fenrir-fastboot.bin`.
+
+> Omitting the device argument still selects `kj7`. On the reference image, that default falls back to the generic scanner and produces a Volume-Down-only patch, not this KL7 Power-plus-Volume-Down variant.
+
+The KL7 profile has `"auto": False`: an unmatched pattern returns an error without automatic fallback.
+
+The reference run reports these offsets and whole-file SHA-256; the saved path follows the chosen `-o` argument:
+
+```text
+[KL7] Patched exact pattern @ file 0x00a8b8
+Updated Fenrir cert2 SHA256 @ 0x0c930a
+Saved: tachikoma-KL7-v1096.bin (2430528 bytes, sha256=3ecb14d6f6e98582eee9b6a6eebac7c7e5509fd2e997856282d2db87e3cd4528)
+```
+
+For a compatible full partition backup that has Fenrir but has not yet received Tachikoma, keep the partition image as the input:
+
+```sh
+python3 patch_lk_fastboot.py kl7 lk_a-backup.img -o lk_a-fastboot.img
+sha256sum lk_a-fastboot.img
+```
+
+The patcher preserves the input size and bytes outside the code replacement and digest. A full partition image includes additional data, so its whole-file hash differs from the shorter reference container.
+
+### Step 3: Flash and Verify on Device
+
+The reference `.bin` is **2,430,528 bytes**; the captured `lk_a` partition image is **4,194,304 bytes** and contains additional data. Renaming or padding the short container does not reproduce that partition image. For the full-image workflow above, use `lk_a-fastboot.img` produced from the matching compatible partition backup.
+
+Confirm the intended slot and use your established KL7 flashing method. If LK Fastboot is available and permits writing the partition, this is the host command form for a confirmed slot `a` target:
+
+```sh
+fastboot getvar current-slot
+fastboot flash lk_a lk_a-fastboot.img
+fastboot reboot
+```
+
+The image and target partition must correspond to the backup you patched. Keep the other slot's backup separately. The `fastboot flash` command is an installation example; firmware transfer over Fastboot was not captured or verified in this project. The owner confirmed successful flashing through their own procedure.
+
+After Android boots, read back the partition you wrote and compare it with the full image. For the slot `a` example:
+
+```sh
+adb shell "su -c 'dd if=/dev/block/by-name/lk_a of=/sdcard/lk_a-readback.img bs=1048576'"
+adb pull /sdcard/lk_a-readback.img
+wc -c lk_a-fastboot.img lk_a-readback.img
+sha256sum lk_a-fastboot.img lk_a-readback.img
+```
+
+Require matching file sizes and SHA-256 values. A readback comparison checks what was written; test the boot paths as well:
+
+1. From a powered-off state, hold **Power + Volume Down** and confirm LK Fastboot opens.
+2. Connect a computer and run the commands below to check USB detection, product, slot, and reboot.
+3. Power off again, then hold **Power + Volume Up** and confirm recovery opens.
+4. Boot with **Power alone** and confirm Android starts normally.
+5. Check power-off charging without buttons, with Volume Down alone, and with Power/unplug. The charging animation on the reported ROM still stops at a lightning logo; this issue remains unresolved.
+
+```sh
+fastboot devices
+fastboot getvar product
+fastboot getvar current-slot
+fastboot reboot
+```
+
+The owner reported the three boot paths, USB detection, and the listed Fastboot queries/reboot successful. Charging and button checks were reported successful as a group, except for the animation. See the [device test report](docs/VERIFICATION.md#device-test-report) for the distinction between those reports, partition readback, and offline checks.
+
 ## What changed
 
 | Layer | Change |
@@ -126,8 +211,6 @@ LK selects its Fastboot path before the Linux boot path. That explains the recov
 | Python certificate lookup | Restricts the matching OID start to the first `0x80` cert2 bytes; also removes upstream's outer-tag check |
 | LK code | Reuses five instruction slots to check Power after Volume Down and jump to the existing Fastboot stub |
 | LK cert2 | Replaces the 32-byte SHA-256 digest of the modified LK payload |
-
-On the reference, the 32-byte profile replacement contains **16 bytes that differ**; another **32 digest bytes differ**, giving **48 changed bytes** in a 2,430,528-byte file. The actual changed instruction span is 20 bytes. These counts describe different things and are not interchangeable.
 
 See [Changes](docs/CHANGES.md) for the assembly, raw bytes, hash range, and source explanations. [UPSTREAM.patch](docs/UPSTREAM.patch) is the exact unified diff from the pinned upstream source to this folder's existing script.
 
