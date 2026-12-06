@@ -1,6 +1,6 @@
 # Diagram sources
 
-Each `.mmd` source below is identical to its corresponding fenced Mermaid block in Markdown. GitHub renders the Markdown blocks; the standalone sources are provided for editing and export.
+Each `.mmd` file matches a Mermaid block in the linked document. Edit or export these sources as needed.
 
 | Source | Embedded document |
 | --- | --- |
@@ -13,4 +13,4 @@ Each `.mmd` source below is identical to its corresponding fenced Mermaid block 
 | [dispatch.mmd](dispatch.mmd) | [Boot flow: Mode dispatch](../BOOT_FLOW.md#6-selected-mode-dispatch) |
 | [patcher.mmd](patcher.mmd) | [Changes: Patcher workflow](../CHANGES.md#explicit-kl7-patcher-workflow) |
 
-Diagrams were checked statically with Node.js `24.22.3`. A Mermaid/browser renderer was unavailable. Static checks do not establish visual rendering quality on GitHub.
+The diagrams passed static checks with Node.js `24.22.3`. Browser and GitHub rendering have not been tested.

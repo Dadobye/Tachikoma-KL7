@@ -1,6 +1,6 @@
 # KL7 source and binary changes
 
-This document describes `patch_lk_fastboot.py` and its reference output, `tachikoma-KL7-v1096.bin`, for firmware `v1096` as identified by the owner. It covers the explicit KL7 profile; the generic Volume-Down-only scanner remains inherited from upstream.
+These notes cover the `kl7` profile and `tachikoma-KL7-v1096.bin`, for firmware `v1096` as identified by the owner. The generic scanner inherited from upstream still produces a Volume-Down-only patch.
 
 The upstream comparison is [RapliVx/Tachikoma at `2a5c02f409951863e6462cd8d567622e6eb65c5f`](https://github.com/RapliVx/Tachikoma/blob/2a5c02f409951863e6462cd8d567622e6eb65c5f/patch_lk_fastboot.py). [UPSTREAM.patch](UPSTREAM.patch) contains the complete source diff.
 
@@ -8,7 +8,7 @@ The upstream comparison is [RapliVx/Tachikoma at `2a5c02f409951863e6462cd8d56762
 
 ### Explicit KL7 profile
 
-The local script adds this registry entry:
+The script adds this entry to `DEVICES`:
 
 ```python
 "kl7": {
@@ -19,29 +19,29 @@ The local script adds this registry entry:
 },
 ```
 
-Both byte strings are 32 bytes. They match a sequence at `LK+0xA6B8`, which corresponds to file offset `0xA8B8` in the reference container. The pattern is unique in that reference. The script itself uses `find()`, not a uniqueness assertion; this uniqueness was checked separately.
+Each sequence is 32 bytes. The pattern occurs once in the reference input, at `LK+0xA6B8` / file `0xA8B8`. That count was checked separately; the script uses `find()` and does not check uniqueness.
 
-The KL7 hex strings use compact notation, while the upstream KJ7 strings separate each byte with a space. The patcher decodes both with `bytes.fromhex()`: `"20 00 80 52"` and `"20008052"` produce the same four bytes. Spaces between byte pairs affect readability only; the compact notation does not change matching or replacement behavior.
+Spaces between byte pairs are optional: `bytes.fromhex()` decodes `"20 00 80 52"` and `"20008052"` to the same four bytes.
 
-The entry retains the initial Volume Down check, replaces the following instruction slots, and retains the downstream call at `LK+0xA6D4`.
+The replacement keeps the Volume Down check and the downstream call at `LK+0xA6D4`, while reusing the instruction slots between them.
 
 ### Per-profile automatic fallback
 
-Upstream tries its AArch64 scanner whenever the exact pattern is absent. The local version tries it only when:
+Upstream falls back to its AArch64 scanner when the exact pattern is missing. This fork checks the profile's `auto` setting first:
 
 ```python
 not patched and dev.get("auto", True)
 ```
 
-KL7 sets `auto` to `False`. An unmatched KL7 pattern therefore aborts instead of silently using the generic layout. KJ7 still inherits `True`.
+KL7 sets `auto` to `False`, so a missing pattern returns an error. KJ7 still inherits `True`.
 
-The default device argument remains `kj7`. Adding a KL7 profile does not change that default. Use `python3 patch_lk_fastboot.py kl7 ...` to select the documented Power-plus-Volume-Down implementation.
+The default device is still `kj7`. Pass `kl7` explicitly to select the Power-plus-Volume-Down patch.
 
 ### Exact-match log offset and failure message
 
-The exact-match log now reports `file_off`, the start of the matched pattern. Upstream reports `file_off + 20`, which was tailored to its original pattern layout. Neither logging change modifies firmware bytes.
+The exact-match log reports the pattern's start, `file_off`. Upstream adds `20`, an offset from its original pattern layout. This changes the message only.
 
-After exact matching and any permitted fallback, the local version uses a common failure branch and includes the selected device key in its error. The updated control flow sets `patched = True` after a successful automatic scan.
+If matching and any allowed scan fail, the error includes the selected device key. A successful scan sets `patched = True`.
 
 ### Certificate validation change
 
@@ -63,17 +63,17 @@ to:
 if 0 <= pos < FENRIR_HASH_WINDOW_END:
 ```
 
-This bounds the **start of the matching OID**, relative to cert2, to less than `0x80`. It does not require the entire digest block to fit below `0x80`.
+The matching OID must start before cert2 offset `0x80`. The rest of the digest block can extend past that boundary.
 
-The local script also removes upstream's explicit `c2[:1] in (b"\xa0", b"\x03")` check. These are two distinct changes. The early-hash constraint is not an equivalent implementation of the outer-tag check.
+The script also removes upstream's `c2[:1] in (b"\xa0", b"\x03")` check. Checking the hash position does not replace that outer-tag check.
 
-A synthetic probe confirmed the difference: changing only the reference cert2 outer tag to `0x30`, while preserving the early matching hash block and Fenrir policy signatures, still produces an output. Real OEM-stock input was not available for testing, and acceptance of this fixture must not be described as acceptance of a genuine stock image.
+A synthetic test changed only the reference cert2 outer tag to `0x30`. The script still wrote an output because the early hash block and Fenrir policy bytes matched. No genuine OEM-stock image was available for testing.
 
-Both LK and optional `bl2_ext` policy-signature checks remain in the source. Header parsing, branch encoding, the generic scanner, SHA-256 calculation, and writing the final output are otherwise inherited. Source diff and tests report the validator as it exists; no correction was applied during documentation preparation.
+The LK and optional `bl2_ext` policy-signature checks remain. Header parsing, branch encoding, the generic scanner, hashing, and output writing are inherited from upstream. These notes describe the current validator, including the tag-check limitation.
 
 ### Explicit KL7 patcher workflow
 
-This is the file-processing path for an explicit `kl7` invocation. The gate labels summarize the source checks; they do not add validation that the program lacks.
+An explicit `kl7` run follows these checks:
 
 ```mermaid
 flowchart TB
@@ -110,7 +110,7 @@ The exact profile replaces file bytes `[0xA8B8, 0xA8D8)`. The first two instruct
 | `0xA8CC` | `0xA6CC` | `C0 00 80 52` | `20 FF FF 35` | Old key-`6` argument becomes conditional Fastboot branch |
 | `0xA8D0` | `0xA6D0` | `8B 3F 00 94` | `1F 20 03 D5` | Old key-`6` call becomes `nop` |
 
-Instructions are AArch64 and little-endian. A changed instruction can retain some original bytes: five changed 4-byte words contain only 16 unequal bytes in this reference.
+The instructions are little-endian AArch64. Some bytes in each changed instruction stay the same, giving 16 unequal bytes across five 4-byte words.
 
 ### Before
 
@@ -145,7 +145,7 @@ The function at `0x63494` reads `proinfo[0x332]`, compares the byte with `1`, an
 0xA6D4: bl   0x3460
 ```
 
-`detect_key(2)` takes the PMIC Power branch in the existing key reader. Both checks must observe their keys as pressed; they are sequential samples, not a simultaneous-event detector or a timed long-press implementation.
+`detect_key(2)` reads PMIC Power. LK samples Volume Down and then Power; both must read as pressed. The patch adds no debounce or hold timer.
 
 The new `cbnz` reaches `0xA6B0`, which loads `99` into `w8`. Its existing branch reaches `0xA5FC` and stores that byte at `LK+0xF31F0`. Later, `mt_boot_init()` compares the selected mode with `99` at `0xD0C0` and calls `0x572C` from `0xD0C8` for the Fastboot path.
 
@@ -174,7 +174,7 @@ After:
 2496fb6961c387e84ba3e2dcc208297100d086115f04d12f7722c0619ec5ddca
 ```
 
-The digest changes because the LK code changes. The stored header digest still matches, every subimage header is identical, and the original X.509 certificate suffix is unchanged. Updating a Fenrir hash override is not signing with an OEM private key.
+The code change requires a new LK digest. The header digest still matches; the subimage headers and original X.509 suffix are unchanged. This updates Fenrir's hash override without OEM signing.
 
 Whole-file SHA-256 is different from the LK payload digest because the container also includes headers, certificates, `bl2_ext`, `aee`, and the LK DTB.
 
@@ -186,6 +186,6 @@ Whole-file SHA-256 is different from the LK payload digest because the container
 - Unequal digest bytes: 32.
 - Total unequal bytes: 48 of 2,430,528.
 
-The byte comparison confines all differences to those code slots and the LK cert2 digest. The `bl2_ext`, `aee`, and `lk_main_dtb` payloads, all subimage headers, and other certificate content are identical to the reference input. This task does not modify `proinfo`, kernel code, the Android framework, or a live partition.
+All differences are in those code slots and the LK cert2 digest. The `bl2_ext`, `aee`, and `lk_main_dtb` payloads, subimage headers, and other certificate bytes match the reference input. The patch leaves `proinfo`, the kernel, and the Android framework alone.
 
-See [Boot flow](BOOT_FLOW.md) for all documented branches and [Verification](VERIFICATION.md) for evidence and limitations.
+See [Boot flow](BOOT_FLOW.md) for the branches and [Verification](VERIFICATION.md) for test results and limits.

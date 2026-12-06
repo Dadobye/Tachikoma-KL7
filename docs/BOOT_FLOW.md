@@ -1,12 +1,12 @@
 # Boot flow before and after the KL7 patch
 
-This document follows the reference LK's `boot_mode_check()` at `LK+0xA55C` and the selected-mode dispatch in `mt_boot_init()` at `LK+0xD03C`. It covers the earlier priorities, the original and patched key branches, and dispatch. The unchanged downstream selector is summarized at its entry point.
+The reference LK selects its boot mode in `boot_mode_check()` at `LK+0xA55C`. `mt_boot_init()` at `LK+0xD03C` then dispatches that mode. These notes follow the checks before the key branch, the original and patched branch, and the final dispatch.
 
-All addresses below are relative to the LK payload unless explicitly marked as file offsets. Original symbols are not present in the analysis ELF: names such as `detect_key`, `boot_mode_check`, and `notify_enter_fastboot` are explanatory labels based on call behavior, strings, and the upstream analysis. Addressed helper names are retained where a complete original symbol name was not established.
+Addresses are relative to the LK payload unless marked as file offsets. The analysis ELF has no original symbols. Names such as `detect_key`, `boot_mode_check`, and `notify_enter_fastboot` are labels from call behavior, strings, and upstream analysis; unresolved helpers are named by address.
 
 ## 1. Boot-chain context
 
-The outline below follows the upstream MediaTek description. Only the supplied LK container and its mode selector were checked here; it is not a device trace of every boot stage.
+This outline follows upstream's MediaTek description. The analysis checked the supplied LK container and mode selector, without tracing every stage on the device.
 
 ```mermaid
 flowchart LR
@@ -18,11 +18,11 @@ flowchart LR
     C_LK --> C_LINUX["Linux / recovery / factory path"]
 ```
 
-Fenrir policy modifications and its existing hash wrapper are prerequisites for this patch. The KL7 profile does not introduce a new boot stage or a new Fastboot implementation.
+Fenrir's policy patches and hash wrapper must already be present. KL7 uses LK's existing Fastboot path.
 
 ## 2. Earlier mode checks, shared before and after
 
-The Power-plus-Volume-Down test is not the first check in `boot_mode_check()`. The earlier priority sequence is unchanged:
+Before reaching the patched key branch, `boot_mode_check()` runs these existing checks:
 
 1. Read an incoming mode byte through `0x346C`. Keep values `1`, `4`, and `7`; map `90` or `91` to `2`; otherwise keep a zero provisional mode.
 2. Check key indices `9` and `10` in order. A detected test key selects mode `2` and returns.
@@ -32,7 +32,7 @@ The Power-plus-Volume-Down test is not the first check in `boot_mode_check()`. T
 6. Evaluate an existing vendor gate. If `helper_0x6390C() == 1` and the low byte returned by `helper_0xAB30()` is `1`, skip the next RTC-`3` test and proceed to the Volume Down branch.
 7. Otherwise, read the RTC mode again. Low byte `3` reaches the existing Fastboot stub and stores mode `99`; any other value proceeds to the Volume Down branch.
 
-The vendor gate's original diagnostic calls this a fastboot-disable condition. Its actual state was not read from the device. The observed branch suppresses the RTC-`3` route at this point; it must not be described as a new gate added by this patch, or as proof of a universal policy on every route.
+The vendor diagnostic calls the gate a fastboot-disable condition. At this branch it skips the RTC-`3` route; other routes need their own analysis. The gate predates the patch, and its live value was not read.
 
 ```mermaid
 flowchart TB
@@ -83,7 +83,7 @@ flowchart TB
 
 ## 4. Patched Volume Down and Power path
 
-After applying this folder's explicit KL7 profile:
+With the explicit `kl7` profile:
 
 1. Volume Down is still checked through `detect_key(1)`.
 2. No Volume Down now jumps directly to `0xA6D4`.
@@ -92,7 +92,7 @@ After applying this folder's explicit KL7 profile:
 5. The existing stub loads `w8 = 0x63`, branches to `0xA5FC`, and stores mode `99`.
 6. A zero Power result passes the `nop` and reaches `0xA6D4`.
 
-The factory-flag call and old key-`6` read are no longer part of this key branch. Other pre-existing ways of selecting Factory mode, such as an incoming preserved mode, are not removed by this patch.
+This replaces the factory-flag call and key-`6` read in the key branch. Other Factory-mode routes remain, including a preserved incoming mode.
 
 ```mermaid
 flowchart TB
@@ -105,11 +105,11 @@ flowchart TB
     A_STORE --> A_RETURN["Return selected mode"]
 ```
 
-This is a pair of sequential key-state reads. It adds neither debounce timing nor a long-press threshold. The device owner confirmed that Power + Volume Down enters Fastboot. Exact hold timing and individual key-state traces were not supplied.
+The two key reads run in sequence, with no added debounce or hold timer. The owner confirmed Power + Volume Down enters Fastboot, but did not supply hold timings or individual key-state traces.
 
 ## 5. Original downstream selector
 
-When the key combination is not detected, execution continues at `0xA6D4`. That downstream selector is byte-identical before and after the patch and retains its existing mode-selection conditions. Reaching it does not guarantee a particular boot mode.
+If the key combination is absent, LK continues at `0xA6D4`. That selector is byte-identical to the input and chooses a mode using its existing conditions.
 
 ## 6. Selected-mode dispatch
 
@@ -126,11 +126,11 @@ flowchart TB
     D_LINUX --> D_CONTINUE
 ```
 
-The Fastboot comparison and notification instructions are unchanged. The device owner confirmed entry into Fastboot with Power + Volume Down and subsequently reported USB detection and the listed host commands successful. See the [verification record](VERIFICATION.md#device-test-report).
+The Fastboot comparison and notification instructions match the input. The owner reported Fastboot entry, USB detection, and the host commands working; see the [test record](VERIFICATION.md#device-test-report).
 
 ## 7. Condensed reconstruction
 
-The pseudocode below summarizes the earlier priorities and compares the two key branches. `original_downstream_selector()` abbreviates the unchanged code at `0xA6D4`. This is an explanatory reconstruction, not recovered original C source.
+This pseudocode reconstructs the checks from disassembly. `original_downstream_selector()` stands for the unchanged code at `0xA6D4`; original C source was not recovered.
 
 ```c
 incoming = normalize_mode(helper_0x346C() & 0xff);
@@ -157,6 +157,6 @@ return original_downstream_selector(); /* LK+0xA6D4 */
 
 ## Evidence boundaries
 
-The supplied DTBO was checked in the preceding analysis: `/fragment@64/__overlay__` maps the first keypad entries to `115` / Volume Up and `114` / Volume Down, with recovery index `0` and factory index `1`. That file's recorded SHA-256 is listed in [Verification](VERIFICATION.md). The LK's index-`2` branch and its Power-key diagnostic corroborate the Power check independently.
+Earlier DTBO analysis found `115` / Volume Up and `114` / Volume Down in `/fragment@64/__overlay__`, with recovery index `0` and factory index `1`. [Verification](VERIFICATION.md) records the file's hash. LK's index-`2` branch and Power-key diagnostic also identify the Power check.
 
-The offline checks used a hash-matching reconstruction of the reference input, described in [NOTICE.md](../NOTICE.md). On December 6, 2026, the device owner confirmed successful flashing, the three documented boot paths, USB Fastboot detection, and the listed host commands. [Verification](VERIFICATION.md#device-test-report) distinguishes those reports from the recorded partition readback and offline checks. Live policy flags and key-state traces were not sampled, and raw host-side Fastboot logs were not supplied.
+The offline checks used a reconstructed input with the original whole-file hash; [NOTICE.md](../NOTICE.md) explains its provenance. The owner's December 6, 2026 reports cover flashing, the three boot paths, USB detection, and the listed host commands. The test record separates those reports from partition readback and offline checks. Live policy flags, key-state traces, and raw host logs are unavailable.

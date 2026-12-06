@@ -1,6 +1,6 @@
-# Verification record
+# Test record
 
-Documentation and offline checks were prepared on December 6, 2026. The device owner's successful flash and boot-mode tests were reported on the same date. The target is the KL7 implementation and reference binary in this folder.
+The offline checks below cover the KL7 script and reference binary. They were run on December 6, 2026, when the owner also reported the flash and boot-mode results.
 
 ## Device test report
 
@@ -15,13 +15,13 @@ The owner of a TECNO Spark 30 Pro (KL7) confirmed successful flashing and the fo
 | USB Fastboot detection, follow-up report | Detected |
 | `fastboot devices`, `getvar product`, `getvar current-slot`, `reboot` | Owner reports the instructed tests successful as a group |
 
-These are device-owner reports. Raw host output, exact query results, and button hold timings were not supplied.
+The owner supplied these results without raw host output, exact query values, or button hold timings.
 
 ## Power-off charging
 
-On December 6, 2026, the owner reported the instructed power-off charging checks successful as a group: charger connection without buttons, Volume Down alone, battery comparison, Power, and unplug behavior. Individual battery percentages, charging current, timing, and per-case logs were not supplied.
+On December 6, 2026, the owner reported the charging and button checks working as a group: charger connection without buttons, Volume Down alone, battery comparison, Power, and unplug. Individual battery percentages, current, timing, and logs were not supplied.
 
-The charging animation still stops at a lightning logo. Earlier inspection found missing charger UI integration in the active ROM, but no trace of the failed KPOC boot or controlled physical comparison with the exact LK input established the cause. The charging animation remains unresolved, and an LK contribution has not been ruled out.
+The animation stays at a lightning logo. Earlier inspection found missing charger UI integration in the active ROM. There is still no trace of the failed KPOC boot or controlled physical comparison with the exact LK input, so the cause remains unresolved and LK has not been ruled out.
 
 ## Reference files
 
@@ -62,28 +62,28 @@ Pinned upstream `patch_lk_fastboot.py` SHA-256:
 72f0d008ad78eab52d1e3329e844576dd9c8a4907fa4415d124fb376a860a1ec
 ```
 
-The supplied DTBO was inspected in the preceding analysis. Its recorded SHA-256 is:
+The DTBO inspected earlier had this SHA-256:
 
 ```text
 c1b7431e9ffee835e64fe27fb6a22c57429a28dcf8446809b38aa15fcae1dff9
 ```
 
-That DTBO is no longer present in this publication folder and was not sampled from a live partition during this task. The stored earlier result maps recovery to keypad index `0`, factory to index `1`, and the first two keypad codes to `115` / Volume Up and `114` / Volume Down.
+That DTBO is no longer in this folder and was not read from a live partition during the documentation checks. The earlier analysis maps recovery to index `0`, factory to index `1`, and the first two keypad codes to `115` / Volume Up and `114` / Volume Down.
 
 ## Input provenance
 
-The original input file was no longer available when this documentation was requested. The private reference used for the new CLI checks was reconstructed as follows:
+The original input was unavailable when the documentation was first written. The CLI checks used a private reconstruction:
 
 1. Find the unique recorded 32-byte KL7 replacement in the existing output.
 2. Restore its corresponding original 32-byte pattern.
 3. Recompute the LK payload digest over file bytes `[0x200, 0xC8800)` and write that digest into the existing wrapper.
 4. Require the resulting **whole-file** SHA-256 to equal the previously recorded original input hash above.
 
-The equality check passed. This is a hash-matching reconstruction of the earlier supplied file, not a fresh partition dump or an independently obtained OEM-stock image. The reconstructed file and all test outputs stayed in a private temporary workspace.
+The whole-file hash matched the recorded input hash. This reconstructs the earlier supplied file; no fresh partition dump or independent OEM-stock image was used. The reconstructed file and test outputs stayed in a private temporary workspace.
 
 ## Actual CLI observations
 
-The checked script uses only standard-library imports and writes its selected output path. Tests executed it with disposable input/output files and Python bytecode writing disabled. The source and the supplied output binary were rechecked afterward.
+The script ran against disposable files with Python bytecode writing disabled. The source and reference binary hashes were checked again afterward.
 
 | Case | Exit code | Output written | Observation |
 | --- | --- | --- | --- |
@@ -96,7 +96,7 @@ The checked script uses only standard-library imports and writes its selected ou
 | Modified KL7 code pattern with a repaired digest | `1` | No | Profile mismatch is rejected after the digest check |
 | Synthetic non-wrapper cert2 outer tag | `0` | Yes | Existing validator limitation: an early matching hash block is sufficient |
 
-The final row is an observed weakness, not a successful rejection test. It is preserved in the documentation so that the source is not presented as having upstream's explicit wrapper-tag protection.
+The last case exposes the missing outer-tag check. The script accepts that synthetic input.
 
 When the device argument is omitted, the observed generic output's SHA-256 is:
 
@@ -104,7 +104,7 @@ When the device argument is omitted, the observed generic output's SHA-256 is:
 d93279687aa09b9f342a589f6f8a3b7929f6ff471f9bc845fdfbca53f2011686
 ```
 
-That output is not the KL7 artifact documented here. This is why every usage example passes `kl7`.
+That hash belongs to the generic Volume-Down-only output. Pass `kl7` to reproduce the reference KL7 binary.
 
 ## Static integrity checks
 
@@ -118,20 +118,20 @@ The binary inspection checked the following properties:
 - The existing wrapper's header digest matches the unmodified LK header.
 - All subimage headers, unrelated payloads, and the signed certificate suffix are unchanged.
 
-The Python source diff was checked against the exact pinned upstream source and the local script. Its intended use is to show this source revision, not to apply blindly to a future upstream version.
+`UPSTREAM.patch` matches the diff between the pinned upstream revision and this script. Check it against the target revision before applying it elsewhere.
 
 A follow-up `lk_a` readback captured on December 6, 2026 is 4,194,304 bytes, with SHA-256 `7272377c0deb84b23843f2e6050ddf8158a4317c41d8cfa40e449650379038c9`. It matches the delivered image in full; its first 2,430,528 bytes match `tachikoma-KL7-v1096.bin`. A control-flow model with stubbed key/factory returns passed 16 cases. That model checks branch outcomes, not physical key timing or a complete boot.
 
 ## Documentation and diagrams
 
-The Markdown uses fenced Mermaid flowcharts, the format documented by [GitHub](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams). Only basic flowchart syntax is used; no beta diagram types or externally hosted rendering is required.
+The diagrams use basic Mermaid flowcharts in [GitHub Markdown](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams).
 
-Local checks cover Markdown links, all eight Mermaid blocks, parity with the eight `.mmd` sources, the exact source diff, and preservation of the script/binary hashes. The Mermaid check is static. Neither GitHub rendering nor a local browser render was performed.
+Local checks cover links, the eight Mermaid blocks and their matching `.mmd` sources, the source diff, and the script/binary hashes. The diagram checks are static; browser and GitHub rendering remain untested.
 
 The tools used were Python `3.14.10`, Node.js `24.22.3`, and local `llvm-objdump` for AArch64 disassembly. Python 3.10 is the source-level minimum implied by the type syntax, not an independently tested runtime in this session.
 
 ## Remaining verification limits
 
-USB Fastboot detection and the listed commands from a computer are owner-reported successful; raw host logs and firmware-transfer tests are unavailable. Actual `proinfo` contents, vendor-gate values, and key hold timing were not measured. Other firmware revisions, a fully corrupted boot chain, OEM signing, CTS/VTS, and strict DER validation were not verified.
+The owner reported USB detection and Fastboot queries/reboot working. Firmware transfer over Fastboot is untested. The checks did not measure `proinfo`, vendor-gate values, or key hold timing, and do not cover other firmware revisions, a fully corrupted boot chain, OEM signing, CTS/VTS, or strict DER validation.
 
-The [machine-readable summary](verification.json) records hashes, test observations, and these evidence boundaries without including firmware payloads.
+Hashes and results are also in [verification.json](verification.json). Firmware payloads are excluded.

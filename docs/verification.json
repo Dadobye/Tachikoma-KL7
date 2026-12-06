@@ -89,7 +89,7 @@
   "documentation_checks": {
     "updated_on": "2026-12-07",
     "local_links_and_anchors": "pass",
-    "local_links_and_anchors_checked": 49,
+    "local_links_and_anchors_checked": 45,
     "source_diff_matches_pinned_upstream_and_local_source": "pass",
     "license_identical_to_pinned_upstream": "pass",
     "embedded_mermaid_blocks": 8,
