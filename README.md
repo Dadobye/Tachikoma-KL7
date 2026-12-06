@@ -50,6 +50,19 @@ Updated Fenrir cert2 SHA256 @ 0x0c930a
 
 `0xA8B8` is the beginning of the 32-byte matched pattern, not the first changed byte. The first changed byte is at file offset `0xA8C0`.
 
+## KL7 pattern and replacement
+
+Below is the `kl7` entry in `DEVICES`, with byte pairs separated by spaces for readability. Each byte sequence is 32 bytes and decodes to the exact bytes used by `patch_lk_fastboot.py`.
+
+```python
+"kl7": {
+    "name": "TECNO Spark 30 Pro (KL7)",
+    "pattern": "20 00 80 52 90 3f 00 94 60 00 00 36 74 63 01 94 20 07 00 36 c0 00 80 52 8b 3f 00 94 63 e3 ff 97",
+    "replacement": "20 00 80 52 90 3f 00 94 a0 00 00 36 40 00 80 52 8d 3f 00 94 20 ff ff 35 1f 20 03 d5 63 e3 ff 97",
+    "auto": False,
+},
+```
+
 ## Behavior before and after
 
 These rows describe the key branch after higher-priority modes have been considered. Earlier checks, including recovery and RTC-requested modes, can return before this branch.
