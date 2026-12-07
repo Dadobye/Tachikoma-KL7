@@ -1,154 +1,219 @@
-# Tachikoma
+# Tachikoma-KL7 V1077
 
-Binary patcher for Fenrir-patched Transsion MediaTek AArch64 `lk` bootloader images so holding **Power + Volume Down** enters Fastboot Mode directly.
+An adaptation of [RapliVx/Tachikoma](https://github.com/RapliVx/Tachikoma) for the **TECNO Spark 30 Pro (KL7)**. Hold **Power + Volume Down** during boot to enter LK Fastboot.
 
-Currently supported target: `kj7` (Tecno Spark 20 Pro+, `MT6789`). Additional Transsion models can be added by contributors in `DEVICES`.
+The v1077 profile replaces the factory-key branch in a Fenrir-patched LK image. It checks both keys, selects Fastboot mode `99`, and updates the LK digest in Fenrir's certificate wrapper.
 
-> [!WARNING]
-> **DWYOR (Do With Your Own Risk).** Modifying and flashing bootloader (`lk`) partitions can brick your device if flashed to the wrong slot or used on an incompatible build. Always keep a verified backup of `lk_a` and `lk_b` ready before flashing.
->
-> You must patch your `lk` image with [Fenrir](https://github.com/RapliVx/fenrir.git) first before using this tool. Stock `lk` images will be rejected and aborted automatically.
+## Tested on KL7
 
-## Why Fenrir Is Required
+The owner reported successful flashing and these boot tests with `tachikoma-kl7-v1077.bin`:
 
-On MediaTek `MT6789` devices like the Tecno Spark 20 Pro+ (`KJ7`), the boot chain verifies each stage before loading the next:
+| Buttons | Result |
+| --- | --- |
+| Power + Volume Down | Fastboot |
+| Power + Volume Up | Recovery |
+| Power | Normal boot |
 
-`BootROM -> Preloader -> bl2_ext -> TEE / GZ -> lk -> Linux`
+USB detection and the listed Fastboot commands also worked, according to the owner. Offline charging remains unconfirmed. See the [test record](docs/VERIFICATION.md#device-test-report).
 
-Modifying stock `lk.img` alone breaks its X.509 `cert2` RSA signature, causing stock `bl2_ext` to reject the modified `lk` image at boot. A Fenrir-patched image already disables `sec_get_vfy_policy` enforcement in `bl2_ext` and `lk` and includes Fenrir's `cert2` hash wrapper (`0xa0` or `0x03`). Because of that, `patch_lk_fastboot.py` checks for Fenrir patches and Fenrir's `cert2` block first, and aborts without writing an output file if a stock image is supplied.
+[Download](#prebuilt-image) · [Pattern](#kl7-pattern-and-replacement) · [Binary changes](#binary-changes-kl7) · [Usage](#usage) · [Flash and verify](#step-3-flash-and-verify-on-device) · [Known issues](#known-issues)
 
-## Workflow Overview
+## Prebuilt image
 
-| Input on Cold Boot | Before Patching | After Patching | If `boot` or `recovery` Is Broken |
-| :--- | :--- | :--- | :--- |
-| **Power + Volume Down** | Checks `proinfo` `enable_factory` (`0` on retail), boots Android | Jumps to `lk+0x00a678` (`0x63`), enters Fastboot Mode | Still enters Fastboot Mode inside `lk` |
-| **Power + Volume Up** | Enters Recovery Mode (`boot_mode = 2`) | Enters Recovery Mode (`boot_mode = 2`) | Fails to boot Recovery kernel |
-| **Power alone / Charger** | Normal boot or KPOC offline charging | Normal boot or KPOC offline charging | Bootloops at Linux stage |
+Use [tachikoma-kl7-v1077.bin](prebuilt/tachikoma-kl7-v1077.bin) and its [SHA-256 checksum](prebuilt/tachikoma-kl7-v1077.bin.sha256). Save both files in the same directory and verify the copy:
 
----
-
-## Workflow Before Patching
-
-On retail Transsion `KJ7` firmware (`dtbo` maps Volume Up to `hw-recovery-key = 0` and Volume Down to `hw-factory-key = 1`), holding **Power + Volume Down** triggers `detect_key(1)` and checks `proinfo` offset `0x332` (`enable_factory` via `bl #0x6e3ac`). Since `enable_factory` is `0` on retail units, the phone ignores the key press and continues to normal Android boot.
-
-If `boot.img`, `vendor_boot.img`, or `recovery` is corrupted, **Power + Volume Up** also fails because Recovery Mode depends on the Linux kernel and ramdisk, leaving no physical button path to Fastboot Mode and forcing BROM or `mtkclient` recovery.
-
-```mermaid
-flowchart LR
-    PWR["Cold boot"] --> INIT["mt_boot_init()"]
-    INIT --> CHK["boot_mode_check()"]
-    CHK -- "Vol Up: detect_key(0)" --> REC["boot_mode = 2 (Recovery)"]
-    REC --> LINUX1["Loads boot/recovery kernel"]
-    CHK -- "Vol Down: detect_key(1)" --> FAC{"proinfo enable_factory (0x6e3ac)"}
-    FAC -- "0 (retail)" --> NORM["Normal Android boot"]
-    FAC -- "1 (factory)" --> FACT["boot_mode = 4 (Factory Mode)"]
-    CHK -- "No key / Charger" --> KPOC["Normal boot or KPOC"]
+```sh
+sha256sum -c tachikoma-kl7-v1077.bin.sha256
 ```
 
----
+The patched container is **2,439,504 bytes**. To patch a full partition backup and produce `lk_a-fastboot.img`, follow [Flash and verify](#step-3-flash-and-verify-on-device).
 
-## Workflow After Patching
+## Before you start
 
-After `patch_lk_fastboot.py` patches `lk`, `detect_key(1)` (Volume Down) skips the `proinfo` check at `lk+0x00a68c` and branches directly to `lk+0x00a678` (`b #0xa678`), setting `g_boot_mode = 0x63` (`99`). In `mt_boot_init()`, `lk+0x00cfd0` matches `0x63` and calls `notify_enter_fastboot()` (`lk+0x00572c`), skipping `notify_boot_linux()` (`lk+0x00cfe0`).
+- Use Python 3.10 or newer. No extra packages are needed.
+- Start with a compatible LK container that already has [Fenrir](https://github.com/RapliVx/fenrir). This script does not install it.
+- Keep verified backups of both LK partitions before flashing.
 
-Because Fastboot runs entirely inside `lk` before loading any Linux kernel or ramdisk, **Power + Volume Down** still enters Fastboot Mode even when `boot.img`, `vendor_boot.img`, `recovery`, `super`, or `vbmeta` is corrupted or stuck in a bootloop, allowing you to reflash working images over `fastboot flash`.
+The reference image contains `kl7_h8916` and MT6789 identifiers. The profile uses index `0` for Volume Up, `1` for Volume Down, and `2` for PMIC Power. Other firmware revisions are untested. The inherited KJ7 profile is available; select `kl7` for this patch.
 
-```mermaid
-flowchart LR
-    PWR["Cold boot"] --> INIT["mt_boot_init()"]
-    INIT --> CHK["boot_mode_check()"]
-    CHK -- "Vol Up: detect_key(0)" --> REC["boot_mode = 2 (Recovery)"]
-    CHK -- "Vol Down: detect_key(1)" --> FB["b #0xa678 -> g_boot_mode = 0x63"]
-    FB --> ENTER["notify_enter_fastboot()"]
-    ENTER --> MODE["Fastboot Mode inside lk (no Linux kernel needed)"]
-    CHK -- "No key / Charger" --> KPOC["Normal boot or KPOC"]
+## KL7 pattern and replacement
+
+The `kl7` entry from `patch_lk_fastboot.py`, shown with spaces between bytes. Each sequence is 32 bytes:
+
+```python
+"kl7": {
+    "name": "TECNO Spark 30 Pro (KL7)",
+    "pattern": "20 00 80 52 fc 3f 00 94 60 00 00 36 11 65 01 94 20 07 00 36 c0 00 80 52 f7 3f 00 94 63 e3 ff 97",
+    "replacement": "20 00 80 52 fc 3f 00 94 a0 00 00 36 40 00 80 52 f9 3f 00 94 20 ff ff 35 1f 20 03 d5 63 e3 ff 97",
+    "auto": False,
+},
 ```
 
-> [!NOTE]
-> Two hardware constraints still apply after patching:
-> - If `preloader`, `lk` (`lk_a`/`lk_b`), or `dtbo` itself is damaged during flashing, Fastboot in `lk` cannot recover the device and BROM recovery is required.
-> - Because `detect_key(1)` runs before `kpoc_check()` and does not require the Power key to remain held, avoid holding or pinching Volume Down when plugging in a charger while powered off.
+The v1077 and v1096 patterns differ. This profile calls `detect_key` at `LK+0x1A6AC`; v1096 uses `0x1A4FC`. See the [version comparison](docs/CHANGES.md#differences-from-v1096).
 
-### Binary Changes (`KJ7`)
+## Binary Changes (KL7)
 
-Out of `4,194,304` bytes in `lk_b_fenrir.img`, the patcher modifies `40` bytes and leaves all Fenrir bypass patches (`sec_get_vfy_policy`, `force_green_state`, `spoof_sboot_state`, `spoof_lock_state`, `dont_relock_seccfg`, `bypass_security_control`) intact:
+The output differs from the recorded input in **47 bytes**: 16 code bytes across five instructions and 31 bytes in the 32-byte cert2 digest field. That input already had a mismatched LK digest. The [input provenance](docs/VERIFICATION.md#input-provenance) explains how a private staging copy was used to reproduce the output.
 
-| File Offset | `lk` Offset | Before | After | Effect |
-| :--- | :--- | :--- | :--- | :--- |
-| `0x00a88c` | `0x00a68c` | `48 8f 01 94` (`bl #0x6e3ac`) | `fb ff ff 17` (`b #0xa678`) | Skips `proinfo` factory check and jumps to `mov w8, #0x63` (`FASTBOOT`) |
-| `0x00a890` | `0x00a690` | `20 07 00 36` (`tbz w0, #0, #0xa774`) | `1f 20 03 d5` (`nop`) | Clears the unreachable Factory Mode branch |
-| `0x0c7cfa` | `cert2+0x3a` | Original `lk` payload SHA256 | Updated `lk` payload SHA256 | Keeps Fenrir's `cert2` digest consistent (`32` bytes) |
+| File offset | LK offset | Before, file-byte order | After, file-byte order | Effect |
+| --- | --- | --- | --- | --- |
+| `0xA8C0` | `0xA6C0` | `60 00 00 36` | `A0 00 00 36` | No Volume Down now continues at `0xA6D4` |
+| `0xA8C4` | `0xA6C4` | `11 65 01 94` | `40 00 80 52` | Factory-function call becomes `mov w0, #2` |
+| `0xA8C8` | `0xA6C8` | `20 07 00 36` | `F9 3F 00 94` | Factory branch becomes `bl detect_key` for Power |
+| `0xA8CC` | `0xA6CC` | `C0 00 80 52` | `20 FF FF 35` | Old key-6 argument becomes `cbnz w0, 0xA6B0`, reaching the Fastboot stub |
+| `0xA8D0` | `0xA6D0` | `F7 3F 00 94` | `1F 20 03 D5` | Old key-6 call becomes `nop` |
+| `0xCA40A` | cert2 payload digest | Historical stored LK digest | Updated LK SHA-256 | Writes the 32-byte digest over file range `[0x200, 0xC9900)` |
 
----
+The pattern starts at file `0xA8B8`; the first changed byte is at `0xA8C0`. These offsets apply to the reference firmware. See [Changes](docs/CHANGES.md#binary-changes) for the assembly and [digest values](docs/CHANGES.md#fenrir-digest-update).
 
 ## Usage
 
-### Step 1: Prepare a Fenrir-patched `lk` image
+### Step 1: Prepare a Fenrir-patched LK image
 
-Either patch your stock `lk` with [Fenrir](https://github.com/RapliVx/fenrir.git) first, or pull the active `lk` partition from a rooted device running Fenrir:
+Start with an LK image that has Fenrir but has not received this Tachikoma patch. On a rooted device with ADB access, these commands back up the installed LK partitions. Choose unused filenames:
 
-```bash
-adb shell "getprop ro.boot.slot_suffix"
-adb pull /dev/block/by-name/lk_b lk_b_fenrir.img
+```sh
+adb shell getprop ro.boot.slot_suffix
+adb shell "su -c 'dd if=/dev/block/by-name/lk_a of=/sdcard/lk_a-backup.img bs=1048576'"
+adb shell "su -c 'dd if=/dev/block/by-name/lk_b of=/sdcard/lk_b-backup.img bs=1048576'"
+adb pull /sdcard/lk_a-backup.img
+adb pull /sdcard/lk_b-backup.img
+wc -c lk_a-backup.img lk_b-backup.img
+sha256sum lk_a-backup.img lk_b-backup.img
 ```
+
+Keep the backups and hashes. They contain whatever is currently installed, so check their compatibility and Fenrir status before using them as input. The script rejects an image that already has this KL7 Tachikoma patch.
+
+The recorded `kl7-fenrir.bin` has a mismatched LK digest and is rejected. Use an input with valid Fenrir hashes; the script does not repair input digests.
 
 ### Step 2: Patch the image
 
-Pass either the `.img`/`.bin` path directly (defaults to `kj7`) or specify `<device> <image>`:
+Always pass **`kl7` explicitly**:
 
-```bash
-python3 patch_lk_fastboot.py lk_b_fenrir.img
-python3 patch_lk_fastboot.py kj7 lk_b_fenrir.img -o lk_b_fenrir_fastboot.img
+```sh
+python3 patch_lk_fastboot.py kl7 input-fenrir.bin -o tachikoma-kl7-v1077.bin
 ```
 
-If `-o` is omitted, the output defaults to `<input_name>-fastboot.<ext>` in the same directory as the input file.
+Replace `input-fenrir.bin` with your input path. Use a new output filename: the script can overwrite an existing file. Without `-o`, it names the output after the input, such as `input-fenrir-fastboot.bin`.
 
-Example output on `lk_b_fenrir.img`:
+> Keep `kl7` in the command. Without it, the script selects `kj7`; on this reference image, its scanner produces a Volume-Down-only patch.
+
+KL7 uses `"auto": False` and stops with an error if its exact pattern is missing.
+
+Reference output from the digest-valid staging copy:
 
 ```text
-[KJ7] Patched exact pattern @ file 0x00a88c
-Updated Fenrir cert2 SHA256 @ 0x0c7cfa
-Saved: lk_b_fenrir_fastboot.img (4194304 bytes, sha256=3f07c60a37c94fc20eebec3555024c445f93e2a74e6ac7f6c3b0116510215bee)
+[KL7] Patched exact pattern @ file 0x00a8b8
+Updated Fenrir cert2 SHA256 @ 0x0ca40a
+Saved: tachikoma-kl7-v1077.bin (2439504 bytes, sha256=8fc1cde24168c6e2be65057d41a793a02bdcb1e3874d4d9d9e74c44b9d3252de)
 ```
 
-If you pass a stock (non-Fenrir) image, the script aborts with:
+To patch a compatible full partition backup with Fenrir and no Tachikoma, use that backup directly:
 
-```text
-Error: Fenrir patch not found in 'lk'. Patch lk with https://github.com/RapliVx/fenrir.git first. Aborting.
+```sh
+python3 patch_lk_fastboot.py kl7 lk_a-backup.img -o lk_a-fastboot.img
+sha256sum lk_a-fastboot.img
 ```
 
-### Step 3: Flash and verify on device
+The patcher keeps the input size and all bytes outside the code replacement and digest.
 
-1. Keep your unmodified backup (`lk_b_fenrir.img`) before flashing.
-2. Flash `lk_b_fenrir_fastboot.img` to `lk_b` and `lk_a` using your preferred method (ADB root `dd`, fastboot, or BROM).
-3. Test from a powered-off state:
-   - Hold Power + Volume Down to boot into Fastboot Mode (`fastboot devices`).
-   - Hold Power + Volume Up to confirm Recovery Mode still opens.
-   - Press Power alone to confirm Android boots normally.
+### Step 3: Flash and Verify on Device
 
-## Contributing New Devices
+Check the full backup's size: it may contain data beyond the **2,439,504-byte** reference container. Renaming or padding the short file does not recreate a full partition image. Use `lk_a-fastboot.img` made from the matching full backup.
 
-To add support for another Fenrir-supported Transsion device, add an entry to `DEVICES` in `patch_lk_fastboot.py`:
+Confirm the target slot and use your established KL7 flashing method. If LK Fastboot permits partition writes and the target is slot `a`, the command is:
 
-```python
-DEVICES = {
-    "kj7": {
-        "name": "Tecno Spark 20 Pro+ (KJ7)",
-        "pattern": "68 0c 80 52 e0 ff ff 17 20 00 80 52 45 3c 00 94 60 00 00 36 48 8f 01 94 20 07 00 36",
-        "replacement": "68 0c 80 52 e0 ff ff 17 20 00 80 52 45 3c 00 94 60 00 00 36 fb ff ff 17 1f 20 03 d5",
-    },
-    "your_model": {
-        "name": "Device Name (CODENAME)",
-        "pattern": None,
-        "replacement": None,
-    },
-}
+```sh
+fastboot getvar current-slot
+fastboot flash lk_a lk_a-fastboot.img
+fastboot reboot
 ```
 
-Setting `pattern` and `replacement` to `None` enables `find_auto_patch()`, which scans AArch64 `lk` for the `boot_mode_check()` sequence (`mov wX, #0x63; b; mov w0, #1; bl; tbz/cbz w0; bl; tbz/cbz w0`). Always test new entries with a safe backup ready to restore.
+Match the image and target partition to the backup you patched. This `fastboot flash` example has not been tested for firmware transfer in this project. The owner flashed successfully through their own procedure.
 
-## Repository Files
+After Android boots, read back the written partition. For slot `a`:
 
-- `patch_lk_fastboot.py`: CLI patcher and Fenrir integrity validator.
-- `lk_b_fenrir.img`, `lk_a_device.img`: Pulled device backups (git-ignored or local working files).
-- `lk_b_fenrir_fastboot.img`: Generated patched image for `KJ7`.
+```sh
+adb shell "su -c 'dd if=/dev/block/by-name/lk_a of=/sdcard/lk_a-readback.img bs=1048576'"
+adb pull /sdcard/lk_a-readback.img
+wc -c lk_a-fastboot.img lk_a-readback.img
+sha256sum lk_a-fastboot.img lk_a-readback.img
+```
+
+The sizes and SHA-256 values must match. Then check the boot paths:
+
+1. From a powered-off state, hold **Power + Volume Down** and confirm LK Fastboot opens.
+2. Connect a computer and run the Fastboot commands below.
+3. Power off again, then hold **Power + Volume Up** and confirm recovery opens.
+4. Boot with **Power alone** and confirm Android starts normally.
+5. Check power-off charging without buttons, with Volume Down alone, and with Power/unplug. Compare the battery level too. Offline charging remains unconfirmed.
+
+```sh
+fastboot devices
+fastboot getvar product
+fastboot getvar current-slot
+fastboot reboot
+```
+
+## Boot flow
+
+Recovery and RTC checks run before the patched key branch. If the key combination is absent there, LK continues to the original downstream selector. The patch replaces the factory-flag check and skips the old key-`6` read.
+
+<details>
+<summary>Before and after diagrams</summary>
+
+### Before patching
+
+```mermaid
+flowchart TB
+    O_START["Cold boot reaches LK initialization"] --> O_PRI{"Earlier mode checks<br/>select a mode?"}
+    O_PRI -->|Yes| O_DISPATCH
+    O_PRI -->|No| O_DOWN{"Volume Down detected?"}
+    O_DOWN -->|No| O_KEY6["Read key 6; result unused here"]
+    O_DOWN -->|Yes| O_FLAG{"proinfo enable_factory byte = 1?"}
+    O_FLAG -->|Yes| O_FACTORY["Store boot_mode = 4 / Factory"]
+    O_FLAG -->|No| O_KEY6
+    O_KEY6 --> O_FALL["Original downstream selector"]
+    O_FACTORY --> O_DISPATCH
+    O_FALL --> O_DISPATCH{"Selected boot_mode = 99?"}
+    O_DISPATCH -->|Yes| O_FB["Existing LK Fastboot path"]
+    O_DISPATCH -->|No| O_LINUX["Linux / recovery / factory path"]
+```
+
+### After patching
+
+```mermaid
+flowchart TB
+    N_START["Cold boot reaches LK initialization"] --> N_PRI{"Earlier mode checks<br/>select a mode?"}
+    N_PRI -->|Yes| N_DISPATCH
+    N_PRI -->|No| N_DOWN{"Volume Down detected?"}
+    N_DOWN -->|No| N_FALL["Original downstream selector"]
+    N_DOWN -->|Yes| N_POWER{"Power detected by detect_key(2)?"}
+    N_POWER -->|No| N_FALL
+    N_POWER -->|Yes| N_STORE["Existing stub at LK 0xA6B0<br/>Store boot_mode = 99"]
+    N_STORE --> N_DISPATCH
+    N_FALL --> N_DISPATCH{"Selected boot_mode = 99?"}
+    N_DISPATCH -->|Yes| N_FB["Existing LK Fastboot path"]
+    N_DISPATCH -->|No| N_LINUX["Linux / recovery / factory path"]
+```
+
+</details>
+
+The [boot-flow notes](docs/BOOT_FLOW.md) cover the mode priorities and dispatch. Fastboot runs before Linux, but still needs a working boot chain, compatible LK, keypad mapping, and USB support.
+
+## Known issues
+
+- Offline charging and its animation remain unconfirmed. See the [charging notes](docs/VERIFICATION.md#power-off-charging).
+- The script does not check the outer cert2 tag. A synthetic `0x30` tag passes when the early hash block and Fenrir policy bytes still match. This differs from upstream's wrapper check; it is not a test of genuine OEM-stock acceptance. See the [validator details](docs/CHANGES.md#certificate-validation-change).
+
+## Further reading
+
+- [Source changes](docs/CHANGES.md) and the exact [upstream diff](docs/UPSTREAM.patch).
+- [Test results and hashes](docs/VERIFICATION.md), including reproduction of `tachikoma-kl7-v1077.bin`.
+- [Mermaid sources](docs/diagrams/INDEX.md). The diagrams passed static checks; browser/GitHub rendering is untested.
+
+## Credits and license
+
+Based on RapliVx's [Tachikoma at `2a5c02f`](https://github.com/RapliVx/Tachikoma/tree/2a5c02f409951863e6462cd8d567622e6eb65c5f). Container parsing, the generic scanner, and digest handling come from that source; Fenrir is also by [RapliVx](https://github.com/RapliVx/fenrir).
+
+The original [GNU AGPLv3 license](LICENSE) is included unchanged. [NOTICE.md](NOTICE.md) records the source and reference-image provenance. The reference binary is included under `prebuilt/`; the patcher's license does not grant rights to vendor firmware.

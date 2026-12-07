@@ -1,0 +1,8 @@
+flowchart TB
+    A_START["KL7 branch at 0xA6B8"] --> A_DOWN{"detect_key(1) / Volume Down?"}
+    A_DOWN -->|No| A_FALL["0xA6D4: original downstream selector"]
+    A_DOWN -->|Yes| A_POWER{"0xA6C8: detect_key(2)<br/>Power detected?"}
+    A_POWER -->|No, pass nop| A_FALL
+    A_POWER -->|Yes| A_STUB["0xA6CC: cbnz to 0xA6B0<br/>mov w8, #0x63"]
+    A_STUB --> A_STORE["0xA5FC: store mode 99<br/>byte at LK 0xF31F0"]
+    A_STORE --> A_RETURN["Return selected mode"]

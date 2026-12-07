@@ -1,5 +1,21 @@
 # AGENTS.md
 
+## KL7 v1077 scope
+
+Tachikoma-KL7 V1077 adapts `RapliVx/Tachikoma` at commit `2a5c02f409951863e6462cd8d567622e6eb65c5f` for the TECNO Spark 30 Pro (KL7). Read `README.md`, `docs/CHANGES.md`, `docs/BOOT_FLOW.md`, and `docs/VERIFICATION.md` for usage, implementation, and test evidence.
+
+- Select `kl7` explicitly. This profile requires Volume Down and Power and disables automatic fallback. Omitting the device argument still selects the inherited `kj7` profile.
+- The existing KL7 source omits upstream's cert2 outer-tag check. Its early-hash constraint accepts the documented synthetic `0x30` fixture. Do not claim strict certificate validation or genuine OEM-stock rejection from those tests, and do not weaken the remaining checks.
+- The v1077 pattern differs from v1096. It uses `detect_key` at `0x1A6AC`, the original factory helper at `0x63B08`, and the LK digest at file `0xCA40A`. Preserve the byte strings. Validator changes need separate implementation and verification.
+- The recorded input has a mismatched LK digest and must be rejected. Reproduction uses a private copy with only that digest refreshed after checking the recorded whole-file hash. Do not add automatic repair or relax the validator.
+- The owner confirmed flashing, Power + Volume Down Fastboot, Power + Volume Up recovery, Power normal boot, USB detection, and the Fastboot command group. Offline charging remains unconfirmed. `v1077` is the supplied artifact label. Raw host output, exact query values, key timing, and partition readback are unavailable.
+- Publishing, Git initialization, commits, pushes, flashing, and rebooting need authorization. Keep raw logs, credentials, reconstructed inputs, and private fixtures outside the project.
+- Keep prose direct. Use version names in comparisons and omit local directory labels and setup history.
+
+The reference below is inherited from upstream and describes KJ7. Its addresses, device tests, and porting examples do not establish KL7 compatibility. The supplied `LICENSE` is GNU AGPLv3.
+
+## Upstream KJ7 reference
+
 Detailed technical reference and working rules for AI coding agents inspecting, extending, or debugging `Tachikoma`.
 
 ## 1. Project Identity
@@ -145,9 +161,9 @@ Any AI agent asked to add support for another Transsion / MediaTek AArch64 model
 
 ## 5. Repository Conventions & Verification
 
-Tracked files in the repository are `patch_lk_fastboot.py`, `README.md`, `AGENTS.md`, `LICENSE` (GNU GPLv3), and `.gitignore`.
+The upstream file set is `patch_lk_fastboot.py`, `README.md`, `AGENTS.md`, `LICENSE` (GNU AGPLv3), and `.gitignore`. This fork also tracks `NOTICE.md` and the KL7 documentation under `docs/`.
 
-`.gitignore` excludes `*.img`, `*.bin`, `__pycache__/`, and `*.pyc`. Never commit firmware dumps or patched binaries to Git, and never overwrite source firmware files outside this repository. Keep prose compliant with `antislop` (no em dashes, no marketing buzzwords, no inline-header bullet lists).
+The owner authorized publishing `prebuilt/tachikoma-kl7-v1077.bin` with its checksum. `.gitignore` excludes other firmware, Python cache, and the local patch report and checksum. Never overwrite source firmware. Use plain prose without em dashes, marketing words, or inline-header bullet lists.
 
 Run these checks after editing `patch_lk_fastboot.py`:
 

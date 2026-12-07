@@ -1,0 +1,12 @@
+flowchart TB
+    N_START["Cold boot reaches LK initialization"] --> N_PRI{"Earlier mode checks<br/>select a mode?"}
+    N_PRI -->|Yes| N_DISPATCH
+    N_PRI -->|No| N_DOWN{"Volume Down detected?"}
+    N_DOWN -->|No| N_FALL["Original downstream selector"]
+    N_DOWN -->|Yes| N_POWER{"Power detected by detect_key(2)?"}
+    N_POWER -->|No| N_FALL
+    N_POWER -->|Yes| N_STORE["Existing stub at LK 0xA6B0<br/>Store boot_mode = 99"]
+    N_STORE --> N_DISPATCH
+    N_FALL --> N_DISPATCH{"Selected boot_mode = 99?"}
+    N_DISPATCH -->|Yes| N_FB["Existing LK Fastboot path"]
+    N_DISPATCH -->|No| N_LINUX["Linux / recovery / factory path"]

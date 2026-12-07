@@ -1,0 +1,9 @@
+flowchart TB
+    B_START["Original branch at 0xA6B8"] --> B_DOWN{"detect_key(1) / Volume Down?"}
+    B_DOWN -->|No| B_KEY6["0xA6CC and 0xA6D0<br/>Read key 6; result unused here"]
+    B_DOWN -->|Yes| B_READ["0xA6C4 calls 0x63B08<br/>Read proinfo byte at 0x332"]
+    B_READ --> B_FLAG{"Byte = 1?<br/>Helper returns 0 when equal"}
+    B_FLAG -->|Yes| B_FACTORY["0xA7AC: store mode 4 / Factory"]
+    B_FLAG -->|No| B_KEY6
+    B_KEY6 --> B_FALL["0xA6D4: original downstream selector"]
+    B_FACTORY --> B_RETURN["Return selected mode"]

@@ -1,0 +1,18 @@
+flowchart TB
+    P_START["boot_mode_check at 0xA55C"] --> P_NORMALIZE["Normalize incoming mode<br/>Keep 1, 4, 7; map 90 or 91 to 2; otherwise 0"]
+    P_NORMALIZE --> P_TEST{"Key 9 or key 10 detected?"}
+    P_TEST -->|Yes| P_REC["Store mode 2 / Recovery"]
+    P_TEST -->|No| P_PRIOR{"Normalized incoming mode nonzero?"}
+    P_PRIOR -->|Yes| P_KEEP["Store that incoming mode"]
+    P_PRIOR -->|No| P_UP{"Volume Up / key 0 detected?"}
+    P_UP -->|Yes| P_REC
+    P_UP -->|No| P_RTC2{"RTC low byte = 2?"}
+    P_RTC2 -->|Yes| P_REC
+    P_RTC2 -->|No| P_GATE{"Existing vendor gate<br/>both helper predicates true?"}
+    P_GATE -->|Yes, skip RTC 3 test| P_KEYS["Continue to version-specific key branch"]
+    P_GATE -->|No| P_RTC3{"RTC low byte = 3?"}
+    P_RTC3 -->|Yes| P_FB["Store mode 99 / Fastboot"]
+    P_RTC3 -->|No| P_KEYS
+    P_REC --> P_RETURN["Return selected mode to caller"]
+    P_KEEP --> P_RETURN
+    P_FB --> P_RETURN

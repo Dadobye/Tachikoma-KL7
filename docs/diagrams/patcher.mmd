@@ -1,0 +1,14 @@
+flowchart TB
+    T_START["CLI explicitly selects kl7"] --> T_PARSE["Read image and parse subimages"]
+    T_PARSE --> T_POLICY{"LK and optional bl2_ext<br/>Fenrir policy checks pass?"}
+    T_POLICY -->|No| T_ABORT["Return error; do not write output"]
+    T_POLICY -->|Yes| T_CERT{"LK cert2 subimage present?"}
+    T_CERT -->|No| T_ABORT
+    T_CERT -->|Yes| T_DIGEST{"Matching OID and LK digest<br/>start before cert2 offset 0x80?<br/>Outer tag is not checked"}
+    T_DIGEST -->|No| T_ABORT
+    T_DIGEST -->|Yes| T_MATCH{"Exact KL7 pattern found?"}
+    T_MATCH -->|No, auto is disabled| T_ABORT
+    T_MATCH -->|Yes| T_REPLACE["Replace the 32-byte KL7 pattern span"]
+    T_REPLACE --> T_HASH["Hash modified LK using the validated range"]
+    T_HASH --> T_UPDATE["Replace 32-byte LK cert2 digest"]
+    T_UPDATE --> T_WRITE["Write output and print whole-file SHA-256"]

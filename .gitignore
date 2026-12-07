@@ -1,4 +1,7 @@
-*.img
-*.bin
 __pycache__/
-*.pyc
+*.py[cod]
+*.bin
+*.img
+!/prebuilt/tachikoma-kl7-v1077.bin
+/tachikoma-kl7-v1077.bin.report.json
+/tachikoma-kl7-v1077.bin.sha256

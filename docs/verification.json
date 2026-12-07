@@ -1,0 +1,154 @@
+{
+  "project_name": "Tachikoma-KL7 V1077",
+  "device": "TECNO Spark 30 Pro (KL7)",
+  "profile": "kl7",
+  "reference_output_filename": "tachikoma-kl7-v1077.bin",
+  "prebuilt": {
+    "path": "prebuilt/tachikoma-kl7-v1077.bin",
+    "checksum_path": "prebuilt/tachikoma-kl7-v1077.bin.sha256",
+    "byte_identical_to_existing_root_binary": true
+  },
+  "reference_firmware": {
+    "version": "v1077",
+    "version_evidence_source": "supplied-artifact-filename-label",
+    "firmware_build_version_independently_verified": false
+  },
+  "reference_commit": "2a5c02f409951863e6462cd8d567622e6eb65c5f",
+  "sha256": {
+    "patch_lk_fastboot.py": "4e158e89bff94c22082d4dde93cf84a372122dc274da8530bf8e34b0ae7d06e5",
+    "upstream_patch_lk_fastboot.py": "72f0d008ad78eab52d1e3329e844576dd9c8a4907fa4415d124fb376a860a1ec",
+    "reference_input": "eda699e2d4b90a6120978951448790f71d40ebe01c4d1165950d5b18b40e725b",
+    "digest_valid_staging_input": "f6a65ae4a8e55865fc911912f6da1b0904f9aff533b9c2e11f8ff3fe3f228fa9",
+    "tachikoma-kl7-v1077.bin": "8fc1cde24168c6e2be65057d41a793a02bdcb1e3874d4d9d9e74c44b9d3252de",
+    "omitted_device_output": "4b8185e1d69aa97f94948e054e0cbd8d601da9574304e99c6d02e4cb32beec22",
+    "LICENSE": "efae86ef3d8b7e417cfdd80ec1f2500d44b33699e491300bed51f5f781cae6fb"
+  },
+  "input_provenance": "A private reconstruction restored the original pattern and stored digest, matching the recorded input hash. The CLI rejects that input's mismatched LK digest. Only a separate staging copy received a digest refresh before explicit KL7 reproduction. The script has no automatic repair; no new OEM-stock image was used.",
+  "image_size_bytes": 2439504,
+  "container_subimages": 12,
+  "pattern_occurrences": 1,
+  "profile_bytes": {
+    "pattern": "20008052fc3f0094600000361165019420070036c0008052f73f009463e3ff97",
+    "replacement": "20008052fc3f0094a000003640008052f93f009420ffff351f2003d563e3ff97",
+    "automatic_fallback": false
+  },
+  "replacement_span_bytes": 32,
+  "changed_instruction_span_bytes": 20,
+  "unequal_bytes": {
+    "baseline": "hash-verified-historical-input-with-mismatched-stored-LK-digest",
+    "code": 16,
+    "digest": 31,
+    "total": 47
+  },
+  "unequal_bytes_against_digest_valid_staging_input": {
+    "code": 16,
+    "digest": 32,
+    "total": 48
+  },
+  "offsets": {
+    "pattern_file": "0xA8B8",
+    "pattern_lk": "0xA6B8",
+    "detect_key_lk": "0x1A6AC",
+    "original_factory_helper_lk": "0x63B08",
+    "fastboot_stub_lk": "0xA6B0",
+    "downstream_selector_lk": "0xA6D4",
+    "rtc_reader_lk": "0x37B50",
+    "vendor_gate_helper_lk": "0x63F60"
+  },
+  "payload_digest": {
+    "file_start": "0x200",
+    "file_end_exclusive": "0xC9900",
+    "stored_at_file_offset": "0xCA40A",
+    "historical_stored_before": "81031deba4061860892a8b10316163f4325d5864009b80d1bc6df0c9fe911eef",
+    "historical_stored_matches_payload": false,
+    "actual_before_and_private_staging_digest": "0149c365c810ce7db8d3068afd04cf045df555cc183ab3d3d9455ddb05166f67",
+    "after": "253019c226fae1592e5432750153d57d942a58e0022106695c78ebf11975b675"
+  },
+  "fenrir_override_hash_checks": {
+    "lk": "pass",
+    "bl2_ext": "pass",
+    "aee": "pass",
+    "dtb_override_present": false,
+    "dtb_certificate_signature_verified": false
+  },
+  "cli_observations": [
+    {"case": "historical-input-digest-mismatch", "exit_code": 1, "output_created": false},
+    {"case": "explicit-kl7-reproduction", "exit_code": 0, "output_created": true, "byte_identical_to_supplied_output": true},
+    {"case": "omitted-device-default", "exit_code": 0, "output_created": true, "observed_device": "kj7", "observed_variant": "generic-volume-down-only"},
+    {"case": "already-patched", "exit_code": 1, "output_created": false},
+    {"case": "synthetic-stock-lk-policy", "exit_code": 1, "output_created": false},
+    {"case": "synthetic-stock-bl2-policy", "exit_code": 1, "output_created": false},
+    {"case": "corrupt-digest", "exit_code": 1, "output_created": false},
+    {"case": "nonmatching-kl7-code", "exit_code": 1, "output_created": false},
+    {"case": "non-wrapper-tag-probe", "exit_code": 0, "output_created": true, "classification": "known-validator-weakness", "genuine_oem_stock_test": false},
+    {"case": "v1077-profile-on-v1096-input", "exit_code": 1, "output_created": false},
+    {"case": "v1096-profile-on-v1077-input", "exit_code": 1, "output_created": false}
+  ],
+  "known_validator_limit": "The outer cert2 tag is not checked. A synthetic tag 0x30 is accepted when the matching OID starts before cert2 offset 0x80 and the digest and policy signatures remain valid.",
+  "device_test_report": {
+    "source": "device-owner-confirmation",
+    "device": "TECNO Spark 30 Pro (KL7)",
+    "flashing": "reported-successful",
+    "boot_modes": [
+      {"keys": ["Power", "Volume Down"], "result": "Fastboot", "status": "pass"},
+      {"keys": ["Power", "Volume Up"], "result": "Recovery", "status": "pass"},
+      {"keys": ["Power"], "result": "Normal boot", "status": "pass"}
+    ],
+    "post_flash_partition_readback_captured": false,
+    "host_side_fastboot_log_captured": false,
+    "usb_fastboot_detection": "reported-detected",
+    "fastboot_host_commands": ["fastboot devices", "fastboot getvar product", "fastboot getvar current-slot", "fastboot reboot"],
+    "fastboot_host_commands_result": "owner-reported-success-as-a-group"
+  },
+  "key_branch_model": {
+    "stubbed_cases_passed": 16,
+    "reader_returns_tested_per_key": [0, 1, 2, 3],
+    "downstream_selector_byte_identical": true,
+    "physical_key_timing_or_complete_boot_emulated": false
+  },
+  "power_off_charging": {
+    "source": "device-owner-confirmation-of-unconfirmed-status",
+    "status": "unconfirmed",
+    "animation": "unconfirmed",
+    "individual_measurements_or_logs_supplied": false,
+    "root_cause_isolated": false,
+    "lk_contribution_ruled_out": false
+  },
+  "documentation_checks": {
+    "local_links_and_anchors": "pass",
+    "local_links_and_anchors_checked": 55,
+    "source_diff_matches_pinned_upstream_and_local_source": "pass",
+    "license_identical_to_pinned_upstream": "pass",
+    "embedded_mermaid_blocks": 8,
+    "standalone_mermaid_sources": 8,
+    "mermaid_static_validation": "pass",
+    "mermaid_static_issues": 0,
+    "embedded_and_standalone_parity": "pass",
+    "compact_and_spaced_hex_byte_equality": "pass",
+    "instruction_table_rows_checked": 10,
+    "shell_blocks_syntax_checked": 8,
+    "mermaid_rendered": false,
+    "browser_or_github_visual_check": false
+  },
+  "tools": {"python": "3.14.10", "node": "24.22.3"},
+  "scope": {
+    "source_diff_from_v1096": "only-the-two-KL7-pattern-and-replacement-strings",
+    "supplied_binary_modified": false,
+    "device_test_evidence_source": "device-owner-confirmation",
+    "physical_device_tested": true,
+    "flashed": true,
+    "booted": true,
+    "agent_performed_flash_or_reboot": false,
+    "usb_fastboot_enumeration_tested": true,
+    "usb_fastboot_evidence_source": "device-owner-confirmation",
+    "fastboot_host_commands_tested": true,
+    "fastboot_host_commands_evidence_source": "device-owner-confirmation-as-a-group",
+    "fastboot_firmware_transfer_tested": false,
+    "recovery_boot_tested": true,
+    "normal_boot_tested": true,
+    "power_off_charging_tested": false,
+    "key_hold_timing_measured": false,
+    "live_proinfo_read": false,
+    "target_dtbo_captured": false
+  }
+}

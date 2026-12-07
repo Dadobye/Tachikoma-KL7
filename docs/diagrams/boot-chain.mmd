@@ -1,0 +1,7 @@
+flowchart LR
+    C_ROM["BootROM"] --> C_PRE["Preloader"]
+    C_PRE --> C_BL2["bl2_ext"]
+    C_BL2 --> C_TEE["TEE / GZ and subsequent boot stages"]
+    C_TEE --> C_LK["LK initialization and mode selection"]
+    C_LK --> C_FAST["LK Fastboot path"]
+    C_LK --> C_LINUX["Linux / recovery / factory path"]
