@@ -1,10 +1,13 @@
 {
-  "date": "2026-12-06",
   "project_name": "Tachikoma-KL7 V1096",
   "repository_name": "Tachikoma-KL7-V1096",
   "device": "TECNO Spark 30 Pro (KL7)",
   "profile": "kl7",
   "reference_output_filename": "tachikoma-KL7-v1096.bin",
+  "prebuilt": {
+    "path": "prebuilt/tachikoma-KL7-v1096.bin",
+    "checksum_path": "prebuilt/tachikoma-KL7-v1096.bin.sha256"
+  },
   "reference_firmware": {
     "version": "v1096",
     "version_evidence_source": "device-owner-confirmation"
@@ -48,7 +51,6 @@
   ],
   "known_validator_limit": "The outer cert2 tag is not checked. A synthetic tag 0x30 is accepted when the matching OID starts before cert2 offset 0x80 and the digest and policy signatures remain valid.",
   "device_test_report": {
-    "reported_on": "2026-12-06",
     "source": "device-owner-confirmation",
     "device": "TECNO Spark 30 Pro (KL7)",
     "flashing": "reported-successful",
@@ -58,14 +60,13 @@
       {"keys": ["Power"], "result": "Normal boot", "status": "pass"}
     ],
     "post_flash_partition_readback_captured": true,
-    "post_flash_partition_readback_source": "agent-follow-up-on-2026-12-06",
+    "post_flash_partition_readback_source": "agent-follow-up",
     "host_side_fastboot_log_captured": false,
-    "usb_fastboot_detection": "reported-detected-on-2026-12-06",
+    "usb_fastboot_detection": "reported-detected",
     "fastboot_host_commands": ["fastboot devices", "fastboot getvar product", "fastboot getvar current-slot", "fastboot reboot"],
-    "fastboot_host_commands_result": "owner-reported-success-as-a-group-on-2026-12-06"
+    "fastboot_host_commands_result": "owner-reported-success-as-a-group"
   },
   "post_flash_partition_readback": {
-    "captured_at": "2026-12-06T20:29:46+07:00",
     "source": "agent-captured-readback",
     "lk_a_bytes": 4194304,
     "lk_a_sha256": "7272377c0deb84b23843f2e6050ddf8158a4317c41d8cfa40e449650379038c9",
@@ -78,7 +79,6 @@
     "physical_key_timing_or_complete_boot_emulated": false
   },
   "power_off_charging": {
-    "reported_on": "2026-12-06",
     "source": "device-owner-confirmation-as-a-group",
     "reported_successful_checks": ["charger-without-buttons", "volume-down-alone", "battery-comparison", "power", "unplug"],
     "individual_measurements_or_logs_supplied": false,
@@ -87,9 +87,8 @@
     "lk_contribution_ruled_out": false
   },
   "documentation_checks": {
-    "updated_on": "2026-12-07",
     "local_links_and_anchors": "pass",
-    "local_links_and_anchors_checked": 45,
+    "local_links_and_anchors_checked": 51,
     "source_diff_matches_pinned_upstream_and_local_source": "pass",
     "license_identical_to_pinned_upstream": "pass",
     "embedded_mermaid_blocks": 8,

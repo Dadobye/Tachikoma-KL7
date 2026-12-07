@@ -159,4 +159,4 @@ return original_downstream_selector(); /* LK+0xA6D4 */
 
 Earlier DTBO analysis found `115` / Volume Up and `114` / Volume Down in `/fragment@64/__overlay__`, with recovery index `0` and factory index `1`. [Verification](VERIFICATION.md) records the file's hash. LK's index-`2` branch and Power-key diagnostic also identify the Power check.
 
-The offline checks used a reconstructed input with the original whole-file hash; [NOTICE.md](../NOTICE.md) explains its provenance. The owner's December 6, 2026 reports cover flashing, the three boot paths, USB detection, and the listed host commands. The test record separates those reports from partition readback and offline checks. Live policy flags, key-state traces, and raw host logs are unavailable.
+The offline checks used a reconstructed input with the original whole-file hash; [NOTICE.md](../NOTICE.md) explains its provenance. The owner's reports cover flashing, the three boot paths, USB detection, and the listed host commands. The test record separates those reports from partition readback and offline checks. Live policy flags, key-state traces, and raw host logs are unavailable.

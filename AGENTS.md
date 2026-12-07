@@ -8,7 +8,7 @@ This repository is `Dadobye/Tachikoma-KL7-V1096`, a fork of `RapliVx/Tachikoma` 
 - The existing KL7 source omits upstream's cert2 outer-tag check. Its early-hash constraint accepts the documented synthetic `0x30` fixture. Do not claim strict certificate validation or genuine OEM-stock rejection from those tests, and do not weaken the remaining checks.
 - Repository migration preserves the reviewed KL7 source and instruction bytes. Validator changes require separate implementation and verification.
 - Physical results attributed to the owner and earlier partition readback are distinct from offline CLI checks. Power-off charging animation remains unresolved.
-- Keep firmware, raw device logs, credentials, and private verification fixtures outside Git. Do not flash, reboot, or alter the live device as a publication check.
+- The owner authorized publishing `prebuilt/tachikoma-KL7-v1096.bin` with its SHA-256 checksum. Keep other firmware, raw device logs, credentials, and private verification fixtures outside Git. Do not flash, reboot, or alter the live device as a publication check.
 
 The reference below is inherited from upstream and describes KJ7. Its addresses, device tests, and porting examples do not establish KL7 compatibility. The supplied `LICENSE` is GNU AGPLv3.
 
@@ -161,7 +161,7 @@ Any AI agent asked to add support for another Transsion / MediaTek AArch64 model
 
 The upstream file set is `patch_lk_fastboot.py`, `README.md`, `AGENTS.md`, `LICENSE` (GNU AGPLv3), and `.gitignore`. This fork also tracks `NOTICE.md` and the KL7 documentation under `docs/`.
 
-`.gitignore` excludes `*.img`, `*.bin`, `__pycache__/`, and `*.pyc`. Never commit firmware dumps or patched binaries to Git, and never overwrite source firmware files outside this repository. Keep prose compliant with `antislop` (no em dashes, no marketing buzzwords, no inline-header bullet lists).
+`.gitignore` excludes `*.img`, `*.bin`, `__pycache__/`, and `*.pyc`, with one exception for `prebuilt/tachikoma-KL7-v1096.bin`. Only that patched reference binary and its checksum are approved for publication. Keep other firmware dumps and patched binaries outside Git, and never overwrite source firmware files outside this repository. Keep prose compliant with `antislop` (no em dashes, no marketing buzzwords, no inline-header bullet lists).
 
 Run these checks after editing `patch_lk_fastboot.py`:
 

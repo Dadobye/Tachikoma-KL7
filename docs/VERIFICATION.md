@@ -1,10 +1,10 @@
 # Test record
 
-The offline checks below cover the KL7 script and reference binary. They were run on December 6, 2026, when the owner also reported the flash and boot-mode results.
+The offline checks below cover the KL7 script and reference binary. The owner supplied the flash and boot-mode results.
 
 ## Device test report
 
-The owner of a TECNO Spark 30 Pro (KL7) confirmed successful flashing and the following physical button tests on December 6, 2026:
+The owner of a TECNO Spark 30 Pro (KL7) confirmed successful flashing and the following physical button tests:
 
 | Test | Reported result |
 | --- | --- |
@@ -19,7 +19,7 @@ The owner supplied these results without raw host output, exact query values, or
 
 ## Power-off charging
 
-On December 6, 2026, the owner reported the charging and button checks working as a group: charger connection without buttons, Volume Down alone, battery comparison, Power, and unplug. Individual battery percentages, current, timing, and logs were not supplied.
+The owner reported the charging and button checks working as a group: charger connection without buttons, Volume Down alone, battery comparison, Power, and unplug. Individual battery percentages, current, timing, and logs were not supplied.
 
 The animation stays at a lightning logo. Earlier inspection found missing charger UI integration in the active ROM. There is still no trace of the failed KPOC boot or controlled physical comparison with the exact LK input, so the cause remains unresolved and LK has not been ruled out.
 
@@ -120,7 +120,7 @@ The binary inspection checked the following properties:
 
 `UPSTREAM.patch` matches the diff between the pinned upstream revision and this script. Check it against the target revision before applying it elsewhere.
 
-A follow-up `lk_a` readback captured on December 6, 2026 is 4,194,304 bytes, with SHA-256 `7272377c0deb84b23843f2e6050ddf8158a4317c41d8cfa40e449650379038c9`. It matches the delivered image in full; its first 2,430,528 bytes match `tachikoma-KL7-v1096.bin`. A control-flow model with stubbed key/factory returns passed 16 cases. That model checks branch outcomes, not physical key timing or a complete boot.
+A follow-up `lk_a` readback is 4,194,304 bytes, with SHA-256 `7272377c0deb84b23843f2e6050ddf8158a4317c41d8cfa40e449650379038c9`. It matches the delivered image in full; its first 2,430,528 bytes match `tachikoma-KL7-v1096.bin`. A control-flow model with stubbed key/factory returns passed 16 cases. That model checks branch outcomes, not physical key timing or a complete boot.
 
 ## Documentation and diagrams
 
@@ -134,4 +134,4 @@ The tools used were Python `3.14.10`, Node.js `24.22.3`, and local `llvm-objdump
 
 The owner reported USB detection and Fastboot queries/reboot working. Firmware transfer over Fastboot is untested. The checks did not measure `proinfo`, vendor-gate values, or key hold timing, and do not cover other firmware revisions, a fully corrupted boot chain, OEM signing, CTS/VTS, or strict DER validation.
 
-Hashes and results are also in [verification.json](verification.json). Firmware payloads are excluded.
+Hashes and results are also in [verification.json](verification.json). The [reference binary](../prebuilt/tachikoma-KL7-v1096.bin) and its [checksum](../prebuilt/tachikoma-KL7-v1096.bin.sha256) are included under `prebuilt/`.

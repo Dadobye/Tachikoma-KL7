@@ -2,3 +2,4 @@ __pycache__/
 *.py[cod]
 *.bin
 *.img
+!/prebuilt/tachikoma-KL7-v1096.bin

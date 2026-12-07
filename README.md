@@ -6,7 +6,7 @@ The KL7 profile replaces the factory-key branch in a Fenrir-patched LK image. It
 
 ## Tested on KL7
 
-The owner identified the firmware as `v1096` and reported successful flashing and these boot tests on December 6, 2026:
+The owner identified the firmware as `v1096` and reported successful flashing and these boot tests:
 
 | Buttons | Result |
 | --- | --- |
@@ -16,7 +16,17 @@ The owner identified the firmware as `v1096` and reported successful flashing an
 
 The owner also reported USB detection and the Fastboot queries/reboot below working. Raw host logs and button hold timings are unavailable. The [test record](docs/VERIFICATION.md#device-test-report) has the details.
 
-[Pattern](#kl7-pattern-and-replacement) · [Binary changes](#binary-changes-kl7) · [Usage](#usage) · [Flash and verify](#step-3-flash-and-verify-on-device) · [Known issues](#known-issues)
+[Download](#prebuilt-image) · [Pattern](#kl7-pattern-and-replacement) · [Binary changes](#binary-changes-kl7) · [Usage](#usage) · [Flash and verify](#step-3-flash-and-verify-on-device) · [Known issues](#known-issues)
+
+## Prebuilt image
+
+Download [tachikoma-KL7-v1096.bin](prebuilt/tachikoma-KL7-v1096.bin) and its [SHA-256 checksum](prebuilt/tachikoma-KL7-v1096.bin.sha256). Save both files in the same directory and verify the download:
+
+```sh
+sha256sum -c tachikoma-KL7-v1096.bin.sha256
+```
+
+This is the patched reference container for KL7 firmware `v1096`, sized **2,430,528 bytes**. The workflow below patches your matching full partition backup to produce `lk_a-fastboot.img`. See [Flash and verify](#step-3-flash-and-verify-on-device) for the size and target partition details.
 
 ## Before you start
 
@@ -202,4 +212,4 @@ The [boot-flow notes](docs/BOOT_FLOW.md) cover the mode priorities and dispatch.
 
 Based on RapliVx's [Tachikoma at `2a5c02f`](https://github.com/RapliVx/Tachikoma/tree/2a5c02f409951863e6462cd8d567622e6eb65c5f). Container parsing, the generic scanner, and digest handling come from that source; Fenrir is also by [RapliVx](https://github.com/RapliVx/fenrir).
 
-The original [GNU AGPLv3 license](LICENSE) is included unchanged. [NOTICE.md](NOTICE.md) records the source and reference-image provenance. Firmware images are excluded from Git; the patcher's license does not grant rights to vendor firmware.
+The original [GNU AGPLv3 license](LICENSE) is included unchanged. [NOTICE.md](NOTICE.md) records the source and reference-image provenance. The reference binary is included under `prebuilt/`; the patcher's license does not grant rights to vendor firmware.
