@@ -1,6 +1,14 @@
-# Tachikoma-KL7 V1096
+# Tachikoma-KL7
 
 A fork of [RapliVx/Tachikoma](https://github.com/RapliVx/Tachikoma) for the **TECNO Spark 30 Pro (KL7)**. Hold **Power + Volume Down** during boot to enter LK Fastboot.
+
+## Choose a version
+
+[v1096](https://github.com/Dadobye/Tachikoma-KL7/tree/v1096) · [v1077](https://github.com/Dadobye/Tachikoma-KL7/tree/v1077)
+
+Each version branch contains its own patcher, prebuilt image, and test record. The LK patterns differ; choose the version that matches your input image. The `main` branch uses v1096.
+
+**Current profile: v1096.**
 
 The KL7 profile replaces the factory-key branch in a Fenrir-patched LK image. It checks both keys, uses the existing Fastboot mode (`99`), and updates the LK digest in Fenrir's certificate wrapper.
 

@@ -1,6 +1,7 @@
 {
   "project_name": "Tachikoma-KL7 V1096",
-  "repository_name": "Tachikoma-KL7-V1096",
+  "repository_name": "Tachikoma-KL7",
+  "version_branch": "v1096",
   "device": "TECNO Spark 30 Pro (KL7)",
   "profile": "kl7",
   "reference_output_filename": "tachikoma-KL7-v1096.bin",

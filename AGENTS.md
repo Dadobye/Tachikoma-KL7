@@ -2,8 +2,9 @@
 
 ## KL7 fork scope
 
-This repository is `Dadobye/Tachikoma-KL7-V1096`, a fork of `RapliVx/Tachikoma` based on commit `2a5c02f409951863e6462cd8d567622e6eb65c5f`. Read `README.md`, `docs/CHANGES.md`, `docs/BOOT_FLOW.md`, and `docs/VERIFICATION.md` for the KL7 implementation and evidence.
+This repository is `Dadobye/Tachikoma-KL7`, a fork of `RapliVx/Tachikoma` based on commit `2a5c02f409951863e6462cd8d567622e6eb65c5f`. Read `README.md`, `docs/CHANGES.md`, `docs/BOOT_FLOW.md`, and `docs/VERIFICATION.md` for the KL7 implementation and evidence.
 
+- The `main` and `v1096` branches contain the v1096 profile. The `v1077` branch contains its own profile, binary, and test record. Keep the version links in README and preserve each version's pattern and digest offsets.
 - Select `kl7` explicitly. This profile requires Volume Down and Power and disables automatic fallback. Omitting the device argument still selects the inherited `kj7` profile.
 - The existing KL7 source omits upstream's cert2 outer-tag check. Its early-hash constraint accepts the documented synthetic `0x30` fixture. Do not claim strict certificate validation or genuine OEM-stock rejection from those tests, and do not weaken the remaining checks.
 - Repository migration preserves the reviewed KL7 source and instruction bytes. Validator changes require separate implementation and verification.
